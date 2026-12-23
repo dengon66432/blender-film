@@ -3,33 +3,37 @@
 import bpy, math, random
 from mathutils import Vector
 import cd_lib as L
-from cd_lib import mat, emission_mat, ico, sphere, empty, tube, mesh_obj, cube, plane
+from cd_lib import mat, emission_mat, ico, sphere, empty, tube, mesh_obj, cube, plane, cone, cyl
 
 TAU = 2 * math.pi
 
 def mountain_peak(name, loc, radius, height, mat_rock, mat_snow=None, seed=0, snowline=0.52,
                   scale=(1.0, 1.0, 1.0), rot_z=0.0, segments=28, levels=10, jag=0.22, peak_shift=0.12,
                   snow_slope=0.62, smooth_shade=True, parent=None):
-    """Stylized rugged mountain mesh with optional snow-cap material assignment."""
+    """Rugged stylized mountain: concave profile, multi-frequency buttresses/gullies, broken ridgeline."""
     rng = random.Random(seed)
-    ph1, ph2, ph3 = rng.uniform(0, TAU), rng.uniform(0, TAU), rng.uniform(0, TAU)
+    ph1, ph2, ph3, ph4 = [rng.uniform(0, TAU) for _ in range(4)]
     ridge_n = rng.choice([3, 4, 5])
+    sx, sy = peak_shift * radius * math.cos(ph1), peak_shift * radius * math.sin(ph1)
     verts, faces, face_levels = [], [], []
-    sx, sy, sz = peak_shift * radius * math.cos(ph1), peak_shift * radius * math.sin(ph1), 0.0
     for j in range(levels + 1):
         t = j / levels
-        # base radius tapers with concave-ish profile
-        rr = radius * ((1 - t) ** 0.82)
-        z = height * (t ** 1.12)
+        rr = radius * ((1 - t) ** 0.88)
+        z = height * (t ** 1.22)
         for i in range(segments):
             a = TAU * i / segments
-            # radial ridges and noise
-            mod = 1.0 + jag * (0.55 * math.sin(ridge_n * a + ph1 + 2.5 * t) + 0.3 * math.sin(7 * a + ph2 - 1.8 * t) + 0.25 * math.sin(11 * a + ph3 + 4.0 * t))
-            mod *= 1.0 + 0.10 * rng.uniform(-1, 1) * (1 - 0.5 * t)
+            mod = 1.0 + jag * (
+                0.46 * math.sin(ridge_n * a + ph1 + 1.9 * t)
+                + 0.26 * math.sin(2 * ridge_n * a + ph2 - 2.4 * t)
+                + 0.16 * math.sin(7 * a + ph3 + 3.2 * t)
+                + 0.10 * math.sin(13 * a + ph4 - 4.5 * t)
+            )
+            mod *= 1.0 + 0.055 * rng.uniform(-1, 1) * (1 - 0.4 * t)
             r = rr * mod
             x = sx * t + math.cos(a) * r
             y = sy * t + math.sin(a) * r
-            zz = z + (0.055 * height * math.sin(3 * a + ph2) * t * (1 - 0.6 * t)) + rng.uniform(-0.015, 0.015) * height * (1 - t * 0.4)
+            zz = z + height * (0.075 * math.sin(3 * a + ph2 + 1.1 * t) + 0.04 * math.sin(5 * a + ph4 - 2.0 * t)) * t * (1 - 0.55 * t)
+            zz += rng.uniform(-0.012, 0.012) * height * (1 - t * 0.5)
             verts.append((x, y, zz))
     for j in range(levels):
         for i in range(segments):
@@ -37,15 +41,13 @@ def mountain_peak(name, loc, radius, height, mat_rock, mat_snow=None, seed=0, sn
             a = j * segments + i; b = j * segments + ni; c = (j + 1) * segments + ni; d = (j + 1) * segments + i
             faces.append((a, b, c, d))
             face_levels.append((j + 0.5) / levels)
-    # top cap
     top = len(verts)
-    verts.append((sx, sy, height * 1.015))
+    verts.append((sx, sy, height * 1.02))
     for i in range(segments):
         ni = (i + 1) % segments
         faces.append((levels * segments + i, levels * segments + ni, top))
         face_levels.append(1.0)
-    # bottom cap
-    verts.append((0, 0, -height * 0.03))
+    verts.append((0, 0, -height * 0.05))
     bot = len(verts) - 1
     for i in range(segments):
         ni = (i + 1) % segments
@@ -55,7 +57,6 @@ def mountain_peak(name, loc, radius, height, mat_rock, mat_snow=None, seed=0, sn
     obj = mesh_obj(name, verts, faces, mats, loc=loc, rot=(0, 0, rot_z), smooth_shade=smooth_shade, parent=parent)
     obj.scale = scale
     if mat_snow is not None:
-        # assign snow to high faces, with noise-driven snowline and some exposed rock streaks
         rng2 = random.Random(seed + 99)
         for p, lv in zip(obj.data.polygons, face_levels):
             c = p.center
@@ -69,19 +70,23 @@ def mountain_peak(name, loc, radius, height, mat_rock, mat_snow=None, seed=0, sn
     return obj
 
 def cloud_bank(name, loc, width, depth, height, count, mat_cloud, seed=0, puff_r=(2.0, 4.5),
-               flat_bottom=True, parent=None):
-    """Layered stylized cloud sea made of soft-shaded ico puffs."""
+               flat_bottom=True, parent=None, puffs=3):
+    """Layered stylized cloud sea built from multi-puff cumulus clusters (softer, more organic silhouettes)."""
     rng = random.Random(seed)
     root = empty(name, loc, parent=parent)
     for i in range(count):
-        u = rng.uniform(-1, 1)
-        v = rng.uniform(-1, 1)
+        u = rng.uniform(-1, 1); v = rng.uniform(-1, 1)
         r = rng.uniform(*puff_r)
-        x = u * width * 0.5
-        y = v * depth * 0.5
-        # higher in middle/back, flatter front
+        x = u * width * 0.5; y = v * depth * 0.5
         z = rng.uniform(0.0, height) * (0.5 + 0.5 * (1 - abs(u))) if not flat_bottom else rng.uniform(0.1, height) * 0.55
-        ico(f"{name}_{i}", (x, y, z), r, mat_cloud, subdiv=3, scale=(rng.uniform(1.3, 2.0), rng.uniform(1.0, 1.6), rng.uniform(0.45, 0.7)), parent=root)
+        n = puffs if rng.random() < 0.62 else max(1, puffs - 1)
+        for k in range(n):
+            rr = r * (1.0 if k == 0 else rng.uniform(0.55, 0.92))
+            ox = 0.0 if k == 0 else rng.uniform(-1.0, 1.0) * r * 0.95
+            oy = 0.0 if k == 0 else rng.uniform(-0.55, 0.55) * r * 0.85
+            oz = 0.0 if k == 0 else rng.uniform(0.08, 0.5) * r
+            ico(f"{name}_{i}_{k}", (x + ox, y + oy, z + oz), rr, mat_cloud, subdiv=3,
+                scale=(rng.uniform(1.25, 1.9), rng.uniform(1.0, 1.5), rng.uniform(0.48, 0.72)), parent=root)
     return root
 
 def soft_cloud_mat(name, color='#f1d8c8', emit=0.25, rough=1.0):
@@ -118,7 +123,7 @@ def finalize_scene(shot, preview=False, exposure=0.0, samples=None, glare=True, 
 
 
 def trees_on_peak(name, loc, R, H, n, mats, seed=0, scale=(1.0, 1.0), tree_h=(0.8, 1.9), spread=0.88, zmin=0.18):
-    """Place stylized conifer cones on the slope of a mountain_peak (approx. profile)."""
+    """Stylized layered conifers placed on the approximate slope profile of a mountain_peak."""
     import random
     rng = random.Random(seed)
     px, py, pz = loc
@@ -134,14 +139,18 @@ def trees_on_peak(name, loc, R, H, n, mats, seed=0, scale=(1.0, 1.0), tree_h=(0.
         x = px + math.cos(a) * r * sx
         y = py + math.sin(a) * r * sy
         h = rng.uniform(*tree_h)
-        ob = ico(f"{name}_{i}", (x, y, z + h * 0.35), h * 0.42, rng.choice(mats), subdiv=1, scale=(0.75, 0.75, 1.7))
-        out.append(ob)
+        m = rng.choice(mats)
+        tiers = 3 if h > 1.15 else 2
+        for k in range(tiers):
+            frac = (k + 0.6) / tiers
+            rr = h * (0.27 - 0.065 * k)
+            ob = cone(f"{name}_{i}_{k}", (x, y, z + h * (0.12 + 0.74 * frac)), rr, h * 0.46, m, vertices=8)
+            out.append(ob)
     return out
 
-
 def snow_mountain_mat(name, rock='#3b566e', snow='#f3f0ec', snowline=0.46, noise_scale=3.0, noise_amt=0.22,
-                      rock_rough=0.84, snow_rough=0.52, emission=0.08):
-    """Single procedural snow mountain material: organic noisy snowline over rock (no blocky per-face patches)."""
+                      rock_rough=0.84, snow_rough=0.5, emission=0.08):
+    """Single procedural snow mountain material: organic noisy snowline, rock strata tint and two-scale bump."""
     m = mat(name, rock, rough=0.8, unique=True)
     nt = m.node_tree
     bsdf = nt.nodes.get('Principled BSDF')
@@ -150,12 +159,23 @@ def snow_mountain_mat(name, rock='#3b566e', snow='#f3f0ec', snowline=0.46, noise
     nt.links.new(tc.outputs['Generated'], sep.inputs[0])
     noise = nt.nodes.new('ShaderNodeTexNoise')
     noise.inputs['Scale'].default_value = noise_scale
-    noise.inputs['Detail'].default_value = 5.0
-    noise.inputs['Roughness'].default_value = 0.62
+    noise.inputs['Detail'].default_value = 7.0
+    noise.inputs['Roughness'].default_value = 0.64
     nt.links.new(tc.outputs['Generated'], noise.inputs['Vector'])
-    sub = nt.nodes.new('ShaderNodeMath'); sub.operation = 'SUBTRACT'; sub.inputs[1].default_value = 0.5
-    nt.links.new(noise.outputs['Fac'], sub.inputs[0])
-    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = noise_amt
+    # second finer noise for ridge streaks / snow fingers
+    noise2 = nt.nodes.new('ShaderNodeTexNoise')
+    noise2.inputs['Scale'].default_value = noise_scale * 4.2
+    noise2.inputs['Detail'].default_value = 6.0
+    noise2.inputs['Roughness'].default_value = 0.6
+    nt.links.new(tc.outputs['Generated'], noise2.inputs['Vector'])
+    mixn = nt.nodes.new('ShaderNodeMath'); mixn.operation = 'ADD'
+    nt.links.new(noise.outputs['Fac'], mixn.inputs[0])
+    mul2 = nt.nodes.new('ShaderNodeMath'); mul2.operation = 'MULTIPLY'; mul2.inputs[1].default_value = 0.35
+    nt.links.new(noise2.outputs['Fac'], mul2.inputs[0])
+    nt.links.new(mul2.outputs[0], mixn.inputs[1])
+    sub = nt.nodes.new('ShaderNodeMath'); sub.operation = 'SUBTRACT'; sub.inputs[1].default_value = 0.675
+    nt.links.new(mixn.outputs[0], sub.inputs[0])
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = noise_amt * 1.35
     nt.links.new(sub.outputs[0], mul.inputs[0])
     add = nt.nodes.new('ShaderNodeMath'); add.operation = 'ADD'
     nt.links.new(sep.outputs['Z'], add.inputs[0]); nt.links.new(mul.outputs[0], add.inputs[1])
@@ -166,15 +186,19 @@ def snow_mountain_mat(name, rock='#3b566e', snow='#f3f0ec', snowline=0.46, noise
     mid = els.new(snowline); mid.color = L.col(L.mixc(rock, snow, 0.42))
     nt.links.new(add.outputs[0], ramp.inputs['Fac'])
     nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
-    # roughness from ramp
     bw = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(ramp.outputs['Color'], bw.inputs[0])
     mr = nt.nodes.new('ShaderNodeMapRange')
     mr.inputs['From Min'].default_value = 0.0; mr.inputs['From Max'].default_value = 1.0
     mr.inputs['To Min'].default_value = rock_rough; mr.inputs['To Max'].default_value = snow_rough
     nt.links.new(bw.outputs[0], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], bsdf.inputs['Roughness'])
-    # emission tint + bump
     if emission > 0:
         nt.links.new(ramp.outputs['Color'], bsdf.inputs['Emission Color']); bsdf.inputs['Emission Strength'].default_value = emission
-    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.3; bump.inputs['Distance'].default_value = 0.6
-    nt.links.new(noise.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
+    # two-scale bump for crisp rock facets and snow drifts
+    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.42; bump.inputs['Distance'].default_value = 0.9
+    nt.links.new(noise.outputs['Fac'], bump.inputs['Height'])
+    bump2 = nt.nodes.new('ShaderNodeBump'); bump2.inputs['Strength'].default_value = 0.28; bump2.inputs['Distance'].default_value = 0.35
+    nt.links.new(noise2.outputs['Fac'], bump2.inputs['Height'])
+    nt.links.new(bump.outputs['Normal'], bump2.inputs['Normal'])
+    nt.links.new(bump2.outputs['Normal'], bsdf.inputs['Normal'])
     return m
+

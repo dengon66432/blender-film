@@ -33,8 +33,9 @@ def build_S01(shot, preview=False):
         mat('bld_dark', '#24313b', rough=0.3, metal=0.35),
         mat('bld_rose', '#b47f72', rough=0.55),
     ]
-    win_lit = emission_mat('win_warm_s01', '#ffc27a', 3.6)
-    win_lit2 = emission_mat('win_cool_s01', '#a9d4f2', 2.4)
+    win_lit = emission_mat('win_warm_s01', '#ffc27a', 2.5)
+    win_lit2 = emission_mat('win_cool_s01', '#a9d4f2', 1.7)
+    win_dim = emission_mat('win_dim_s01', '#ffae5c', 1.1)
     win_dark = mat('win_dark_s01', '#13232f', rough=0.18, metal=0.4)
     rng = random.Random(11)
     bcount = 0
@@ -56,8 +57,9 @@ def build_S01(shot, preview=False):
             lit = win_lit if rng.random() < 0.78 else win_lit2
             b = A.city_building(f"S01_bld_{bcount}", (x + rng.uniform(-1, 1), y + rng.uniform(-1.5, 1.5), 0),
                                 w, d, h, fm, lit, win_dark, cols=max(2, int(w / 2.4)), rows=max(2, int(h / 2.9)),
-                                lit_ratio=rng.uniform(0.18, 0.36), seed=100 + bcount, bevel=0.24,
-                                roof_detail=(rng.random() < 0.7), rot_z=rng.uniform(-0.12, 0.12))
+                                lit_ratio=rng.uniform(0.16, 0.30), seed=100 + bcount, bevel=0.24,
+                                roof_detail=(rng.random() < 0.7), rot_z=rng.uniform(-0.12, 0.12),
+                                lit_mat2=win_lit2, dim_mat=win_dim)
             # setback crown / rooftop silhouette variation
             style = rng.random()
             if style < 0.28 and h > 22:
@@ -134,6 +136,25 @@ def build_S01(shot, preview=False):
     for i in range(28):
         x = rng.uniform(-55, 55); y = rng.uniform(-16, -2)
         sphere(f"S01_glint_{i}", (x, y, 0.8), rng.uniform(0.08, 0.16), glint_m, segments=8, rings=6)
+    # --- riverside promenade: trees, lamps and small boats (foreground life)
+    trunk_m = mat('s01_tree_trunk', '#3a2a20', rough=0.85)
+    leaf_dark = mat('s01_tree_leaf', '#25443a', rough=0.7, sss=0.05)
+    leaf_warm = mat('s01_tree_leaf2', '#3a5a40', rough=0.7, sss=0.05)
+    lamp_m = emission_mat('s01_lamp', '#ffd08a', 8.0)
+    for i in range(18):
+        tx = -60 + i * 6.6 + rng.uniform(-1.2, 1.2)
+        th = rng.uniform(4.2, 6.4)
+        A.simple_tree(f'S01_banktree_{i}', (tx, -4.2 + rng.uniform(-0.8, 0.8), 1.25), height=th, canopy_radius=rng.uniform(1.5, 2.2), mat_leaf=(leaf_dark if i % 2 else leaf_warm), seed=900 + i, canopy_n=5)
+    for i in range(9):
+        lx = -56 + i * 13.0
+        cyl(f'S01_lamppost_{i}', (lx, -1.6, 3.4), 0.09, 4.2, mat('s01_post', '#1d2a30', rough=0.5, metal=0.4), vertices=8)
+        sphere(f'S01_lamp_{i}', (lx, -1.6, 5.65), 0.28, lamp_m, segments=12, rings=8)
+    for i, (bx, by, br) in enumerate([(-38, -34, 0.0), (-12, -26, 0.3), (16, -40, -0.2), (34, -24, 0.15)]):
+        b = empty(f'S01_boat_{i}', (bx, by, -1.15)); b.rotation_euler = (0, 0, br)
+        cube(f'S01_boat_hull_{i}', (0, 0, 0.35), (5.2, 1.6, 0.7), mat('s01_hull', '#3a2a22', rough=0.6), bevel=0.25, parent=b)
+        cube(f'S01_boat_cabin_{i}', (0.4, 0, 1.05), (2.4, 1.2, 0.9), mat('s01_cabin', '#5a4030', rough=0.6), bevel=0.12, parent=b)
+        cube(f'S01_boat_glow_{i}', (0.4, -0.62, 1.1), (1.8, 0.05, 0.42), emission_mat('s01_boat_glow', '#ffbe6a', 4.0), parent=b)
+        sphere(f'S01_boat_lantern_{i}', (-1.9, 0, 1.25), 0.18, emission_mat('s01_boat_lantern', '#ff5a3a', 6.0), parent=b, segments=10, rings=8)
     # camera
     cam = add_camera('S01_Cam', lens=24, dof=True, fstop=6.3)
     tgt = empty('S01_Target', (-7, 15, 52))
@@ -403,11 +424,21 @@ def build_S04(shot, preview=False):
     torus('S04_Collar', (0, -0.04, 1.40), 0.42, 0.065, gold_cloth, major_segments=36, minor_segments=8, parent=perf, scale=(1.06, 0.62, 0.40))
     for k in range(8):
         a = TAU * k / 8
-        sphere(f'S04_collar_orn_{k}', (math.cos(a) * 0.48, -0.05 + math.sin(a) * 0.3, 1.43), 0.075, teal_m if k % 2 else red_m, scale=(1.0, 0.7, 0.7), parent=perf, segments=14, rings=10)
-    # sleeves
+        cx, cy, cz = math.cos(a) * 0.46, -0.05 + math.sin(a) * 0.28, 1.42
+        sphere(f'S04_collar_orn_{k}', (cx, cy, cz), 0.052, teal_m if k % 2 else gold_cloth, scale=(1.25, 0.55, 0.8), rot=(0, 0, a), parent=perf, segments=14, rings=10)
+        sphere(f'S04_collar_bead_{k}', (cx * 1.1, cy * 1.05, cz - 0.09), 0.03, red_m, parent=perf, segments=10, rings=8)
+    # yunjian (cloud collar) petals over the shoulders
+    for k in range(8):
+        a = TAU * k / 8 + math.pi / 8
+        px, py = math.cos(a) * 0.5, 0.02 + math.sin(a) * 0.42
+        sphere(f'S04_yunjian_{k}', (px, py, 1.6), 0.22, (teal_m if k % 2 else red_m), scale=(1.0, 0.56, 0.14), rot=(0.28 * math.sin(a), -0.28 * math.cos(a), a), parent=perf, segments=20, rings=12)
+        sphere(f'S04_yunjian_trim_{k}', (math.cos(a) * 0.5, 0.02 + math.sin(a) * 0.42, 1.66), 0.15, gold_cloth, scale=(1.0, 0.5, 0.1), rot=(0.28 * math.sin(a), -0.28 * math.cos(a), a), parent=perf, segments=18, rings=10)
+        sphere(f'S04_yunjian_bead_{k}', (math.cos(a) * 0.72, 0.02 + math.sin(a) * 0.58, 1.5), 0.036, gold_cloth, parent=perf, segments=12, rings=8)
+    # draped sleeves with hanging cuffs
     for s in (-1, 1):
-        sphere(f'S04_sleeve_{s}', (s * 0.72, -0.02, 1.15), 0.38, robe, scale=(1.15, 0.9, 1.0), rot=(0, s * 0.3, 0), parent=perf)
-        torus(f'S04_sleeve_trim_{s}', (s * 0.86, -0.25, 1.02), 0.24, 0.035, gold_cloth, rot=(math.pi / 2, 0, 0), parent=perf, major_segments=28, minor_segments=6)
+        tube(f'S04_sleeve_{s}', [(s * 0.42, 0.0, 1.42), (s * 0.72, -0.04, 1.26), (s * 0.86, -0.12, 1.02), (s * 0.9, -0.2, 0.8)], 0.15, robe, bevel_res=3, radii=[1.2, 1.15, 1.05, 0.85], parent=perf)
+        cone(f'S04_cuff_{s}', (s * 0.9, -0.22, 0.64), 0.27, 0.34, robe, vertices=20, rot=(0.22, 0, 0), parent=perf)
+        torus(f'S04_sleeve_trim_{s}', (s * 0.9, -0.27, 0.49), 0.26, 0.03, gold_cloth, rot=(math.pi / 2 + 0.22, 0, 0), parent=perf, major_segments=28, minor_segments=6)
     # neck
     cyl('S04_Neck', (0, 0, 1.56), 0.17, 0.24, mat('opera_neck', '#2a1a17', rough=0.7), vertices=18, parent=perf)
     # head root
@@ -435,7 +466,7 @@ def build_S04(shot, preview=False):
         lip_m = mat(f'mask_{nm}_lip', lip_c, rough=0.28, coat=0.4)
         dark_m = mat(f'mask_{nm}_dark', dark_c, rough=0.4)
         # face plate
-        sphere(f'S04_mask_{nm}_plate', (0, 0, 0), 0.32, base_m, scale=(0.95, 0.55, 1.15), parent=root, segments=40, rings=24)
+        sphere(f'S04_mask_{nm}_plate', (0, 0, 0), 0.32, base_m, scale=(0.92, 0.52, 1.18), parent=root, segments=40, rings=24)
         # brow ridge / nose bridge sculpt hint
         sphere(f'S04_mask_{nm}_nose', (0, mask_pt(0, -0.02) - 0.012, -0.02), 0.05, base_m, scale=(0.7, 0.8, 1.5), parent=root, segments=16, rings=10)
         def mcurve(suffix, pts, rad, material, radii=None):
@@ -445,13 +476,13 @@ def build_S04(shot, preview=False):
         for s in (-1, 1):
             ex, ez = s * 0.115, 0.045
             sphere(f'S04_mask_{nm}_socket_{s}', (ex, mask_pt(ex, ez) - 0.008, ez), 1.0, dark_m, scale=(0.105, 0.024, 0.060), rot=(0, s * 0.38, 0), parent=root, segments=20, rings=12)
-            sphere(f'S04_mask_{nm}_eyewhite_{s}', (ex, mask_pt(ex, ez) - 0.026, ez), 1.0, acc2_m, scale=(0.080, 0.018, 0.025), rot=(0, s * 0.38, 0), parent=root, segments=18, rings=10)
-            sphere(f'S04_mask_{nm}_pupil_{s}', (ex - s * 0.010, mask_pt(ex, ez) - 0.040, ez + 0.001), 0.017, black, scale=(1.0, 0.6, 1.0), parent=root, segments=12, rings=8)
+            sphere(f'S04_mask_{nm}_eyewhite_{s}', (ex, mask_pt(ex, ez) - 0.026, ez), 1.0, acc2_m, scale=(0.060, 0.016, 0.020), rot=(0, s * 0.38, 0), parent=root, segments=18, rings=10)
+            sphere(f'S04_mask_{nm}_pupil_{s}', (ex - s * 0.008, mask_pt(ex, ez) - 0.038, ez + 0.001), 0.0135, black, scale=(1.0, 0.6, 1.0), parent=root, segments=12, rings=8)
             mcurve(f'lid_{s}', [(s * 0.035, 0.075), (s * 0.11, 0.108), (s * 0.20, 0.072)], 0.014, dark_m, radii=[0.5, 1.0, 0.5])
             # bold painted brows
-            mcurve(f'brow_{s}', [(s * 0.035, 0.135), (s * 0.085, 0.19), (s * 0.16, 0.215), (s * 0.235, 0.175)], 0.026, acc1_m, radii=[0.5, 1.0, 1.0, 0.45])
+            mcurve(f'brow_{s}', [(s * 0.035, 0.135), (s * 0.085, 0.19), (s * 0.16, 0.215), (s * 0.235, 0.175)], 0.020, acc1_m, radii=[0.45, 1.0, 1.0, 0.4])
             # cheek swirls
-            mcurve(f'cheek1_{s}', [(s * 0.155, 0.01), (s * 0.225, -0.025), (s * 0.245, -0.09), (s * 0.20, -0.125), (s * 0.165, -0.085)], 0.022, acc1_m, radii=[0.5, 1.0, 1.0, 0.8, 0.4])
+            mcurve(f'cheek1_{s}', [(s * 0.155, 0.01), (s * 0.225, -0.025), (s * 0.245, -0.09), (s * 0.20, -0.125), (s * 0.165, -0.085)], 0.018, acc1_m, radii=[0.5, 1.0, 1.0, 0.8, 0.4])
             mcurve(f'cheek2_{s}', [(s * 0.185, -0.055), (s * 0.215, -0.075), (s * 0.225, -0.11)], 0.015, acc2_m, radii=[0.8, 0.9, 0.4])
             # side flame
             mcurve(f'side_{s}', [(s * 0.26, 0.12), (s * 0.285, 0.06), (s * 0.275, -0.01), (s * 0.25, -0.07)], 0.016, acc2_m, radii=[0.4, 0.9, 0.9, 0.4])
@@ -464,8 +495,8 @@ def build_S04(shot, preview=False):
         for s in (-1, 1):
             sphere(f'S04_mask_{nm}_dot_{s}', (s * 0.10, mask_pt(s * 0.10, -0.105) - 0.02, -0.105), 0.02, acc1_m, scale=(1, 0.5, 1), parent=root, segments=10, rings=6)
         # mouth
-        mcurve('mouth', [(-0.115, -0.175), (-0.06, -0.20), (0.0, -0.185), (0.06, -0.20), (0.115, -0.175)], 0.029, lip_m, radii=[0.45, 0.95, 0.85, 0.95, 0.45])
-        mcurve('lip', [(-0.075, -0.215), (0.0, -0.232), (0.075, -0.215)], 0.015, acc1_m, radii=[0.4, 0.9, 0.4])
+        mcurve('mouth', [(-0.105, -0.175), (-0.055, -0.198), (0.0, -0.186), (0.055, -0.198), (0.105, -0.175)], 0.022, lip_m, radii=[0.4, 0.95, 0.8, 0.95, 0.4])
+        mcurve('lip', [(-0.07, -0.214), (0.0, -0.230), (0.07, -0.214)], 0.012, acc1_m, radii=[0.4, 0.9, 0.4])
         # chin mark
         mcurve('chin', [(-0.05, -0.285), (0.0, -0.30), (0.05, -0.285)], 0.016, acc1_m, radii=[0.4, 0.9, 0.4])
         # visibility via scale keys
@@ -483,8 +514,18 @@ def build_S04(shot, preview=False):
     cyl('S04_CrownTop', (0, 0, 0.14), 0.28, 0.18, gold_cloth, vertices=24, radius2=0.18, parent=crown, bevel=0.04)
     sphere('S04_CrownJewel', (0, -0.02, 0.28), 0.12, red_m, scale=(1.0, 0.9, 0.9), parent=crown)
     torus('S04_CrownJewelRim', (0, -0.02, 0.28), 0.13, 0.025, gold, parent=crown, major_segments=24, minor_segments=6)
-    for k, (px, py, pz, cc, rr) in enumerate([(-0.36, 0.02, 0.12, red_m, 0.11), (0.36, 0.02, 0.12, red_m, 0.11), (-0.22, -0.04, 0.3, teal_m, 0.085), (0.22, -0.04, 0.3, teal_m, 0.085), (0.0, -0.08, 0.4, gold_cloth, 0.10)]):
+    # pearl band around crown
+    for k in range(16):
+        a = TAU * k / 16
+        sphere(f'S04_pearl_{k}', (math.cos(a) * 0.348, math.sin(a) * 0.348, 0.0), 0.028, white_m, parent=crown, segments=10, rings=8)
+    for k, (px, py, pz, cc, rr) in enumerate([(-0.32, 0.02, 0.14, red_m, 0.075), (0.32, 0.02, 0.14, red_m, 0.075), (-0.24, -0.03, 0.30, teal_m, 0.065), (0.24, -0.03, 0.30, teal_m, 0.065), (-0.12, -0.06, 0.40, red_m, 0.06), (0.12, -0.06, 0.40, red_m, 0.06), (0.0, -0.08, 0.47, gold_cloth, 0.08)]):
         sphere(f'S04_pom_{k}', (px, py, pz), rr, cc, parent=crown, segments=18, rings=12)
+    # gold filigree arcs + hanging tassel strings on the crown
+    for s in (-1, 1):
+        tube(f'S04_filigree_{s}', [(0.0, -0.2, 0.2), (s * 0.12, -0.19, 0.34), (s * 0.22, -0.14, 0.38), (s * 0.3, -0.06, 0.3)], 0.018, gold, radii=[0.6, 1.0, 0.9, 0.5], parent=crown)
+        for j in range(3):
+            tube(f'S04_tassel_{s}_{j}', [(s * (0.33 + j * 0.015), -0.05, 0.0), (s * (0.35 + j * 0.02), -0.08, -0.18 - j * 0.04)], 0.012, gold_cloth, spline='POLY', bevel_res=1, parent=crown)
+            sphere(f'S04_tassel_bead_{s}_{j}', (s * (0.35 + j * 0.02), -0.08, -0.2 - j * 0.04), 0.028, teal_m if j % 2 else red_m, parent=crown, segments=10, rings=8)
     # long pheasant feathers
     for s in (-1, 1):
         pts = [(s * 0.12, 0.05, 0.34), (s * 0.35, 0.12, 0.95), (s * 0.72, 0.22, 1.55), (s * 1.12, 0.32, 1.95), (s * 1.42, 0.42, 2.05)]
@@ -601,18 +642,9 @@ def build_S05(shot, preview=False):
     cube('S05_HeroTableApron', (tx, ty, 0.69), (1.32, 1.12, 0.12), wood_d, bevel=0.02)
     # bamboo chairs around hero table
     def bamboo_chair(name, loc, rot_z=0.0, scale=1.0):
-        root = empty(name, loc); root.rotation_euler = (0, 0, rot_z); root.scale = (scale,) * 3
-        cube(name + "_seat", (0, 0, 0.46), (0.48, 0.46, 0.055), wood, bevel=0.025, parent=root)
-        for sx in (-0.2, 0.2):
-            for sy in (-0.19, 0.19):
-                cyl(f"{name}_leg_{sx}_{sy}", (sx, sy, 0.23), 0.032, 0.46, bamboo_m, vertices=10, parent=root)
-        for sx in (-0.22, 0.22):
-            cyl(f"{name}_backpost_{sx}", (sx, 0.21, 0.75), 0.032, 0.62, bamboo_m, vertices=10, parent=root)
-            cyl(f"{name}_armpost_{sx}", (sx, -0.2, 0.66), 0.028, 0.38, bamboo_m, vertices=10, parent=root)
-            cyl(f"{name}_armrest_{sx}", (sx, 0.0, 0.86), 0.03, 0.46, bamboo_m, vertices=10, rot=(math.pi / 2, 0, 0), parent=root)
-        for k, zz in enumerate((0.64, 0.78, 0.92, 1.04)):
-            cyl(f"{name}_slat_{k}", (0, 0.21, zz), 0.026, 0.46, bamboo_m, vertices=10, rot=(0, math.pi / 2, 0), parent=root)
-        return root
+        r = A.bamboo_chair(name, loc, rot_z=rot_z, mat_bamboo=bamboo_m, mat_seat=wood)
+        r.scale = (scale,) * 3
+        return r
     bamboo_chair('S05_ChairR', (1.05, 0.05, 0), rot_z=-math.pi / 2, scale=1.05)
     bamboo_chair('S05_ChairBack', (0.15, 0.95, 0), rot_z=0.0, scale=1.05)
     bamboo_chair('S05_ChairL', (-1.0, 0.1, 0), rot_z=math.pi / 2, scale=1.05)
@@ -629,15 +661,11 @@ def build_S05(shot, preview=False):
     waiter_m = mat('tea_waiter_shirt', '#e3ded0', rough=0.75)
     apron_m = mat('tea_waiter_apron', '#2f526a', rough=0.7)
     skin_m = mat('tea_skin', '#c99774', rough=0.7)
-    waiter = A.stylized_person('S05_Waiter', (-1.12, 0.66, 0), height=1.74, body_mat=waiter_m, head_mat=skin_m, accent_mat=apron_m, pose='stand', arm_raise=0.62, cap=True)
-    # apron front
-    cube('S05_WaiterApron', (-1.12, 0.48, 0.95), (0.42, 0.06, 0.7), apron_m, bevel=0.03)
-    tube('S05_WaiterArmR', [(-0.9, 0.56, 1.33), (-0.86, 0.38, 1.42), (-0.93, 0.22, 1.42)], 0.065, waiter_m, bevel_res=3)
-    sphere('S05_WaiterHandR', (-0.95, 0.2, 1.42), 0.07, skin_m, segments=12, rings=8)
-    kettle = A.long_spout_kettle('S05_Kettle', (-0.78, 0.18, 1.08), scale=0.42, rot_z=0.16)
+    waiter = A.stylized_person('S05_Waiter', (-1.12, 0.66, 0), height=1.74, body_mat=waiter_m, head_mat=skin_m, accent_mat=apron_m, pose='stand', arm_raise=0.58, cap=True, apron=True, long_hair=False)
+    kettle = A.long_spout_kettle('S05_Kettle', (-0.72, 0.26, 1.22), scale=0.42, rot_z=0.16)
     # water stream + droplets
     stream_m = mat('tea_stream', '#d8f2f6', rough=0.05, emission='#bfe8f0', emit_strength=0.4, alpha=0.72, coat=0.5)
-    tube('S05_WaterStream', [(-0.24, -0.14, 1.49), (-0.255, -0.155, 1.3), (-0.27, -0.17, 1.05), (-0.28, -0.18, 0.97)], 0.012, stream_m, bevel_res=3, radii=[1.1, 1.0, 0.9, 0.7])
+    tube('S05_WaterStream', [(-0.24, -0.14, 1.63), (-0.255, -0.155, 1.36), (-0.27, -0.17, 1.08), (-0.28, -0.18, 0.97)], 0.012, stream_m, bevel_res=3, radii=[1.1, 1.0, 0.9, 0.7])
     for k in range(7):
         a = TAU * k / 7
         sphere(f'S05_splash_{k}', (-0.28 + math.cos(a) * 0.11, -0.18 + math.sin(a) * 0.11, 1.0 + (k % 3) * 0.035), 0.018, stream_m, segments=8, rings=6)
@@ -734,6 +762,31 @@ def build_S05(shot, preview=False):
         A.gaiwan(f'S05_InnerGaiwan_{i}', (tx2, 6.55, pz + 0.81), scale=0.22)
         if i in (0, 2):
             A.stylized_person(f'S05_InnerGuest_{i}', (tx2 + 0.2, 7.15, pz), height=1.62, body_mat=jackets[(i + 1) % 4], head_mat=skin2, accent_mat=jackets[(i + 2) % 4], pose='sit', rot_z=0.0, cap=False)
+    # extra props: bamboo steamers, tea cups, menu boards, potted plants
+    steam_m = mat('tea_steamer', '#c99b5c', rough=0.55, noise_bump=0.18, noise_scale=14)
+    for i, tx2 in enumerate((-3.9, 1.3)):
+        A.steamer(f'S05_InnerSteamer_{i}', (tx2 - 0.32, 6.72, pz + 0.80), tiers=2, radius=0.24)
+        A.steamer(f'S05_InnerSteamerB_{i}', (tx2 + 0.36, 6.42, pz + 0.80), tiers=1, radius=0.20)
+    cup_m = mat('tea_cup', '#e8e2d2', rough=0.2, coat=0.5)
+    for i in range(10):
+        cxx = rng.choice((-3.9, -1.3, 1.3, 3.9)) + rng.uniform(-0.42, 0.42)
+        cyl(f'S05_InnerCup_{i}', (cxx, 6.45 + rng.uniform(-0.15, 0.25), pz + 0.84), 0.05, 0.085, cup_m, vertices=14, radius2=0.062)
+    # hanging wooden menu boards with red tassels
+    for i, (bx, bz) in enumerate(((-3.1, 3.15), (3.15, 3.15))):
+        cube(f'S05_MenuBoard_{i}', (bx, 4.95, bz), (0.62, 0.05, 0.9), wood_d, bevel=0.03)
+        cube(f'S05_MenuBoardInner_{i}', (bx, 4.92, bz), (0.5, 0.03, 0.78), mat('tea_menu_paper', '#e6d6b4', rough=0.7))
+        for k in range(5):
+            cube(f'S05_MenuLine_{i}_{k}', (bx, 4.90, bz + 0.28 - k * 0.14), (0.34 - (k % 2) * 0.08, 0.012, 0.035), mat('tea_menu_ink', '#3a2a22', rough=0.7))
+        tube(f'S05_MenuCord_{i}', [(bx, 4.95, bz + 0.45), (bx, 4.95, 4.05)], 0.012, wood_d, spline='POLY', bevel_res=1)
+        sphere(f'S05_MenuTassel_{i}', (bx, 4.93, bz - 0.52), 0.05, mat('tea_tassel', '#b22a22', rough=0.7), segments=10, rings=8)
+    # potted plants at pavilion base corners
+    pot_m = mat('tea_pot', '#7a4a34', rough=0.6, noise_bump=0.15, noise_scale=10)
+    plant_m = mat('tea_plant', '#3e6f44', rough=0.55, sss=0.1)
+    for i, (px, py) in enumerate(((-4.6, 4.25), (4.6, 4.25), (-2.3, 4.3), (2.3, 4.3))):
+        cyl(f'S05_Pot_{i}', (px, py, 0.42), 0.26, 0.5, pot_m, vertices=18, radius2=0.33, bevel=0.02)
+        for k in range(4):
+            a = TAU * k / 4 + i
+            A.leaf_cluster(f'S05_PotLeaves_{i}_{k}', (px + 0.08 * math.cos(a), py + 0.08 * math.sin(a), 0.72), n=8, length=0.55, width=0.14, mat_leaf=plant_m, seed=560 + i * 5 + k, droop=0.45, rot=(0.15 * math.cos(a), 0.15 * math.sin(a), a))
     # trees & bamboo around
     A.simple_tree('S05_TreeL', (-7.2, 6.0, 0), height=8.5, canopy_radius=3.4, mat_leaf=mat('tea_tree_leaf', '#3c6b3e', rough=0.65, sss=0.1), seed=51, canopy_n=8)
     A.simple_tree('S05_TreeR', (7.6, 7.5, 0), height=9.5, canopy_radius=3.8, mat_leaf=mat('tea_tree_leaf2', '#315d3a', rough=0.65, sss=0.1), seed=52, canopy_n=8)
@@ -767,8 +820,8 @@ def build_S06(shot, preview=False):
     scene = L.reset_scene()
     L.make_world([(0.0, '#ffd3a2'), (0.2, '#d9b79e'), (0.48, '#7ea1b0'), (1.0, '#345c76')], strength=0.8)
     rng = random.Random(66)
-    brick_xz = A.brick_mat('kz_brick_xz', '#6d797e', '#5d696e', '#3d474b', orient='xz', scale=1.0, rough=0.78)
-    brick_yz = A.brick_mat('kz_brick_yz', '#657176', '#556166', '#394347', orient='yz', scale=1.0, rough=0.78)
+    brick_xz = A.brick_mat('kz_brick_xz', '#737f83', '#626e73', '#3f4a4e', orient='xz', scale=2.5, rough=0.8, bump=0.42)
+    brick_yz = A.brick_mat('kz_brick_yz', '#6a767b', '#59656a', '#3a4549', orient='yz', scale=2.5, rough=0.8, bump=0.42)
     tile = mat('kz_tile', '#263b42', rough=0.62, noise_bump=0.2, noise_scale=10.0, coat=0.22)
     ridge = mat('kz_ridge', '#41585e', rough=0.5, metal=0.15)
     wood = mat('kz_wood', '#5b3020', rough=0.5, noise_bump=0.16, noise_scale=9.0, coat=0.15)
@@ -783,6 +836,15 @@ def build_S06(shot, preview=False):
     puddle_m = mat('kz_puddle', '#44565c', rough=0.035, metal=0.35, coat=0.85)
     for i, (px, py, sx, sy) in enumerate([(0.8, -4.6, 1.3, 0.6), (-0.9, -2.0, 1.1, 0.5), (0.2, 2.0, 1.5, 0.7), (0.4, 8.2, 1.2, 0.5)]):
         pd = cyl(f'S06_puddle_{i}', (px, py, 0.02), 1.0, 0.01, puddle_m, vertices=28); pd.scale = (sx, sy, 1)
+    # stone slab joints on the courtyard & alley floor
+    joint_m = mat('kz_joint', '#3c4346', rough=0.7)
+    for k in range(9):
+        cube(f'S06_CourtJointX_{k}', (0, 0.6 + k * 1.45, 0.012), (13.6, 0.03, 0.008), joint_m)
+    for k in range(7):
+        cube(f'S06_CourtJointY_{k}', (-6.2 + k * 2.05, 6.5, 0.012), (0.03, 12.6, 0.008), joint_m)
+    for k in range(3):
+        cube(f'S06_AlleyJointX_{k}', (0, -9.6 + k * 3.0, 0.012), (5.6, 0.03, 0.008), joint_m)
+    cube('S06_AlleyJointY0', (0, -5.6, 0.012), (0.03, 11.0, 0.008), joint_m)
     # side walls along alley
     for s in (-1, 1):
         cube(f'S06_SideWall_{s}', (s * 3.2, -5.6, 2.0), (0.46, 11.4, 4.0), brick_yz, bevel=0.04)
@@ -794,6 +856,10 @@ def build_S06(shot, preview=False):
     # gate wall (at y=0) with opening x in [-1.2,1.2]
     cube('S06_GateWallL', (-3.3, 0, 1.72), (4.2, 0.56, 3.44), brick_xz, bevel=0.04)
     cube('S06_GateWallR', (3.3, 0, 1.72), (4.2, 0.56, 3.44), brick_xz, bevel=0.04)
+    cube('S06_GatePlinthL', (-3.3, -0.02, 0.24), (4.24, 0.62, 0.48), mat('kz_plinth2', '#4a4f4d', rough=0.62, noise_bump=0.2), bevel=0.05)
+    cube('S06_GatePlinthR', (3.3, -0.02, 0.24), (4.24, 0.62, 0.48), mat('kz_plinth2', '#4a4f4d', rough=0.62, noise_bump=0.2), bevel=0.05)
+    cube('S06_GateWallCapL', (-3.3, 0, 3.52), (4.4, 0.86, 0.16), mat('kz_wallcap', '#39474c', rough=0.55, noise_bump=0.15), bevel=0.04)
+    cube('S06_GateWallCapR', (3.3, 0, 3.52), (4.4, 0.86, 0.16), mat('kz_wallcap', '#39474c', rough=0.55, noise_bump=0.15), bevel=0.04)
     cube('S06_GateLintel', (0, 0, 3.1), (2.9, 0.62, 0.66), wood_d, bevel=0.04)
     for sx in (-1.3, 1.3):
         cube(f'S06_GatePost_{sx}', (sx, -0.08, 1.45), (0.26, 0.34, 2.9), wood_d, bevel=0.04)
@@ -898,6 +964,43 @@ def build_S06(shot, preview=False):
     steam('S06_SteamBowlClose', 0.06, 10.84, 1.44, 0.6, 0.62, 0.36, 0.3, 1.1, 3.8)
     # distant mist in alley
     L.mist_card('S06_AlleyMist', (0, -2.5, 1.7), 7.5, 3.0, '#ffe1c2', opacity=0.16, emit=1.05, noise_scale=1.8, axis='Y')
+    # --- extra set dressing: stools, bowl stacks, chili strings, potted plants, hanging signs
+    stool_m = mat('kz_stool_wood', '#6b4428', rough=0.5, noise_bump=0.15, noise_scale=12)
+    for i, (sx, sy) in enumerate(((-1.6, 10.0), (1.55, 10.15), (0.4, 9.7))):
+        cyl(f'S06_Stool_{i}', (sx, sy, 0.24), 0.17, 0.46, stool_m, vertices=18, radius2=0.15, bevel=0.03)
+        cyl(f'S06_StoolSeat_{i}', (sx, sy, 0.48), 0.19, 0.045, wood_d, vertices=18, bevel=0.02)
+    bowl_m = mat('kz_bowl_stack', '#e6e0d2', rough=0.2, coat=0.5)
+    for i in range(4):
+        cyl(f'S06_BowlStack_{i}', (-0.86, 11.42, 1.085 + i * 0.045), 0.095 - i * 0.004, 0.038, bowl_m, vertices=20, radius2=0.075)
+    for i in range(3):
+        cyl(f'S06_BowlStackB_{i}', (1.12, 11.45, 1.085 + i * 0.045), 0.085 - i * 0.004, 0.038, bowl_m, vertices=20, radius2=0.068)
+    # chopstick holder
+    cyl('S06_ChopPot', (0.52, 11.44, 1.16), 0.065, 0.17, mat('kz_chop_pot', '#3a2a20', rough=0.5), vertices=16, bevel=0.02)
+    for k in range(5):
+        a = TAU * k / 5
+        cyl(f'S06_Chop_{k}', (0.52 + 0.025 * math.cos(a), 11.44 + 0.025 * math.sin(a), 1.33), 0.008, 0.26, mat('kz_chop', '#6a4a2a', rough=0.4), vertices=8, rot=(0.12 * math.cos(a), 0.12 * math.sin(a), 0))
+    # strings of dried chili & corn hanging beside the stall
+    chili_m = mat('kz_dried_chili', '#a8201a', rough=0.45, coat=0.15)
+    corn_m = mat('kz_corn', '#e0a52e', rough=0.5)
+    for k, (cx, cy) in enumerate(((1.38, 12.55), (-1.42, 12.55))):
+        tube(f'S06_ChiliString_{k}', [(cx, cy, 2.9), (cx, cy, 2.05)], 0.014, mat('kz_string', '#c9a36a', rough=0.7), spline='POLY', bevel_res=1)
+        for j in range(9):
+            a = j * 2.4
+            sphere(f'S06_Chili_{k}_{j}', (cx + 0.06 * math.cos(a), cy - 0.05, 2.82 - j * 0.085), 0.035, chili_m, scale=(0.7, 0.7, 2.1), rot=(0.3 * math.cos(a), 0.3 * math.sin(a), a), segments=10, rings=6)
+        for j in range(2):
+            sphere(f'S06_Corn_{k}_{j}', (cx + (0.12 if j else -0.12), cy - 0.04, 2.16 - j * 0.02), 0.055, corn_m, scale=(0.9, 0.9, 2.3), segments=12, rings=8)
+    # potted plants at the gate and courtyard
+    pot_m = mat('kz_pot', '#7a4a34', rough=0.6, noise_bump=0.15, noise_scale=10)
+    plant_m = mat('kz_plant', '#3e6f44', rough=0.55, sss=0.1)
+    for i, (px, py) in enumerate(((-1.95, -0.35), (1.95, -0.35), (-2.2, 10.4), (2.25, 10.5))):
+        cyl(f'S06_Pot_{i}', (px, py, 0.26), 0.2, 0.5, pot_m, vertices=18, radius2=0.26, bevel=0.02)
+        for k in range(4):
+            a = TAU * k / 4 + i * 0.7
+            A.leaf_cluster(f'S06_PotLeaves_{i}_{k}', (px + 0.06 * math.cos(a), py + 0.06 * math.sin(a), 0.52), n=8, length=0.5, width=0.13, mat_leaf=plant_m, seed=660 + i * 5 + k, droop=0.45, rot=(0.15 * math.cos(a), 0.15 * math.sin(a), a))
+    # hanging wooden shop signs along the alley walls
+    for k, (sx, sy, label) in enumerate(((-2.93, -8.3, '盖碗茶'), (-2.93, -3.0, '钟水饺'), (2.93, -5.6, '龙抄手'))):
+        cube(f'S06_AlleySign_{k}', (sx, sy, 2.55), (0.06, 0.72, 0.42), wood_d, bevel=0.02)
+        text3d(f'S06_AlleySignText_{k}', label, (sx + (0.04 if sx < 0 else -0.04), sy, 2.55), 0.2, mat(f'kz_alley_sign_gold_{k}', '#f0c878', rough=0.35, metal=0.5, emission='#f0c878', emit_strength=0.4), font=L.FONT_SERIF_BLACK, extrude=0.008, align='CENTER', valign='CENTER', rot=(math.pi / 2, 0, math.pi / 2 if sx < 0 else -math.pi / 2), spacing=1.1)
     # lights
     sun = sun_light('S06_Sun', (-8, -4, 11), (0, 2.5, 0.8), energy=5.0, color='#ffd39c', angle=0.04)
     area_light('S06_Fill', (3.5, -6, 4), (0, 1, 1.6), energy=240, color='#8ab4d0', size=5, shadow=False)

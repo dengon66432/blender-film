@@ -36,7 +36,12 @@ def build_S09(shot, preview=False):
         (15, 0.5, 8.0, 12.0, rock_d, (1.1, 0.9, 1.0), 99, 0.22),
     ]
     for i, (mx, my, mr, mh, mm, sc, sd, jg) in enumerate(peaks):
-        C.mountain_peak(f'S09_mtn_{i}', (mx, my, -1), mr, mh, mm, seed=sd, scale=sc, jag=max(jg, 0.3), levels=12, segments=30, peak_shift=0.12)
+        C.mountain_peak(f'S09_mtn_{i}', (mx, my, -1), mr, mh, mm, seed=sd, scale=sc, jag=max(jg, 0.42) + 0.06 * (i % 3), levels=14, segments=36, peak_shift=0.16 + 0.04 * (i % 4))
+    # secondary summits & shoulder ridges for multi-peak silhouettes
+    sub_specs = [(-19, 24, 11, 22, rock_m, 191), (14, 24, 10, 19, rock_d, 192), (-34, 44, 14, 24, rock_l, 193),
+                 (35, 46, 13, 22, rock_m, 194), (-4, 40, 12, 25, rock_d, 195), (-50, 44, 13, 20, rock_l, 196), (52, 48, 12, 19, rock_m, 197)]
+    for i, (mx, my, mr, mh, mm, sd) in enumerate(sub_specs):
+        C.mountain_peak(f'S09_submtn_{i}', (mx, my, -1.5), mr, mh, mm, seed=sd, scale=(1.15, 0.85, 1.0), jag=0.5, levels=12, segments=32, peak_shift=0.22)
     # forest clusters on slopes
     tree_mats = [mat('qc_tree_d', '#1e4436', rough=0.85), mat('qc_tree_m', '#2c5a44', rough=0.85), mat('qc_tree_l', '#3f7050', rough=0.85)]
     for i, (mx, my, mr, mh, mm, sc, sd, jg) in enumerate(peaks):
@@ -74,8 +79,14 @@ def build_S09(shot, preview=False):
     # stone steps from temple
     for k in range(6):
         cube(f'S09_TempleStep_{k}', (tx - 0.5, ty - 2.4 - k * 0.35, tz - 0.05 - k * 0.18), (1.8, 0.38, 0.16), stone_m, bevel=0.04)
+    # dark wet rock cliff behind the waterfall
+    cliff_m = mat('qc_wf_cliff', '#223c3a', rough=0.7, noise_bump=0.45, noise_scale=1.6, coat=0.15)
+    for k, (cx, cz, cw, ch) in enumerate(((-9.6, 17.0, 3.0, 9.0), (-9.2, 10.2, 3.6, 6.5), (-10.4, 13.5, 2.0, 12.0))):
+        ico(f'S09_WFCliff_{k}', (cx, 2.6 + k * 0.15, cz), 1.0, cliff_m, subdiv=2, scale=(cw, 1.4, ch))
+    for k in range(5):
+        ico(f'S09_WFRock_{k}', (-10.4 + k * 0.55 + rng.uniform(-0.2, 0.2), 0.6 + rng.uniform(-0.3, 0.3), 5.3 + rng.uniform(-0.3, 0.3)), rng.uniform(0.5, 0.9), mat('qc_wf_rock', '#3a4a46', rough=0.75, noise_bump=0.4, noise_scale=2.0), subdiv=1, scale=(1.2, 0.9, 0.7))
     # waterfall ribbon on left cliff
-    wf_m = mat('qc_waterfall', '#cde9f2', rough=0.08, emission='#bfe4f2', emit_strength=1.15, coat=0.55, noise_bump=0.45, noise_scale=4.0)
+    wf_m = mat('qc_waterfall', '#cde9f2', rough=0.08, emission='#bfe4f2', emit_strength=0.9, coat=0.55, noise_bump=0.5, noise_scale=4.0)
     wf_x0, wf_y0 = -9.3, 1.2
     verts, faces = [], []
     nseg = 14
@@ -94,10 +105,10 @@ def build_S09(shot, preview=False):
     for i, (fx, fy, fz, fsx, fsy, op) in enumerate([(-10.2, 1.2, 6.6, 3.6, 3.6, 0.6), (-9.0, 0.6, 7.8, 4.6, 4.2, 0.5), (-11.2, 0.8, 9.0, 3.2, 3.2, 0.42), (-9.8, 0.4, 11.0, 2.8, 2.6, 0.3)]):
         c = L.mist_card(f'S09_WaterfallMist_{i}', (fx, fy, fz), fsx, fsy, '#f2f7fa', opacity=op, emit=1.1, noise_scale=2.4, axis='Y')
     # waterfall streak tubes
-    for k in range(5):
-        off = (k - 2) * 0.22
-        pts = [(-9.3 + 0.9 * math.sin(t * 3.4) - 0.25 * t + off, 1.1 - 0.5 * t, 21.6 - 15.6 * t) for t in [0, 0.2, 0.4, 0.6, 0.8, 1.0]]
-        tube(f'S09_WaterStreak_{k}', pts, 0.028, emission_mat('qc_wf_streak', '#eefaff', 2.6), bevel_res=2, radii=[0.6, 0.9, 1.0, 0.9, 0.8, 0.5])
+    for k in range(7):
+        off = (k - 3) * 0.17
+        pts = [(-9.3 + 0.9 * math.sin(t * 3.4) - 0.25 * t + off * (0.6 + 0.5 * t), 1.05 - 0.5 * t, 21.6 - 15.6 * t) for t in [0, 0.2, 0.4, 0.6, 0.8, 1.0]]
+        tube(f'S09_WaterStreak_{k}', pts, 0.024, emission_mat('qc_wf_streak', '#eefaff', 2.2), bevel_res=2, radii=[0.5, 0.85, 1.0, 0.9, 0.8, 0.45])
     # pine foreground branch (top-left)
     # pines on slopes near temple
     pine_m = mat('qc_pine_small', '#24493c', rough=0.7)
@@ -151,7 +162,7 @@ def build_S10(shot, preview=False):
     sun = sun_light('S10_Sun', (-28, -34, 46), (0, 2, 2), energy=4.3, color='#fff0d2', angle=0.045)
     area_light('S10_Fill', (26, -8, 26), (0, 2, 2), energy=12000, color='#9fd4f0', size=30, shadow=False)
     # river with animated bump mapping
-    wm = water_mat('minjiang', deep='#0b7a84', foam='#9fe2e2', rough=0.06, bump=0.55, scale=0.14)
+    wm = water_mat('minjiang', deep='#0a6470', foam='#b4eeee', rough=0.05, bump=0.62, scale=0.17)
     plane('S10_River', (0, 5, 0), 110, 130, wm)
     for node in wm.node_tree.nodes:
         if node.type == 'MAPPING':
@@ -197,6 +208,32 @@ def build_S10(shot, preview=False):
     # stone edge strips
     for s in (-1, 1):
         tube(f'S10_LeveeEdge_{s}', [(s * halfw(y) * 0.62, y, 2.2) for y in ys[::2]], 0.22, stone_d, spline='POLY', bevel_res=2)
+    # riprap stone blocks along both waterlines of the levee
+    rip_m = mat('dj_riprap', '#8f8a7c', rough=0.72, noise_bump=0.35, noise_scale=3.0)
+    for s in (-1, 1):
+        for k in range(34):
+            y = 2.6 - k * 0.95
+            w = halfw(y)
+            if w < 0.2:
+                continue
+            for row in range(2):
+                rr = 0.34 + 0.1 * ((k + row) % 3)
+                cube(f'S10_Riprap_{s}_{k}_{row}', (s * (w - 0.05 - row * 0.22 + rng.uniform(-0.06, 0.06)), y + rng.uniform(-0.2, 0.2), 0.18 + row * 0.32), (rr * 1.5, rr * 1.25, rr), rip_m, rot=(rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), rng.uniform(0, 1.5)), bevel=0.06)
+    # walking path & small lamps on the levee top
+    path_m = mat('dj_path', '#a9a08a', rough=0.75, noise_bump=0.25, noise_scale=4.0)
+    for k in range(16):
+        y = 0.8 - k * 1.7
+        w = halfw(y)
+        cube(f'S10_LeveePath_{k}', (0, y, 2.19), (max(0.2, w * 0.62), 1.2, 0.04), path_m)
+    lamp_m = emission_mat('dj_lamp', '#ffd08a', 6.0)
+    for k in range(6):
+        y = 0.2 - k * 3.6
+        w = halfw(y)
+        if w < 0.6:
+            continue
+        for s in (-1, 1):
+            cyl(f'S10_LeveeLampPost_{s}_{k}', (s * w * 0.42, y, 2.75), 0.035, 1.15, stone_d, vertices=8)
+            sphere(f'S10_LeveeLamp_{s}_{k}', (s * w * 0.42, y, 3.36), 0.11, lamp_m, segments=10, rings=8)
     # small pavilion at tip
     cube('S10_TipBase', (0, 0.2, 2.45), (2.2, 2.6, 0.5), stone_d, bevel=0.1)
     for sx in (-0.7, 0.7):
@@ -205,22 +242,31 @@ def build_S10(shot, preview=False):
     A.pyramid_roof('S10_TipRoof', (0, 0.2, 4.0), 3.2, 1.3, mat('dj_tip_tile', '#25444b', rough=0.5), mat('dj_tip_ridge', '#d9a64a', rough=0.3, metal=0.7), upturn=0.7, ribs=3, thickness=0.08, finial=True)
     cube('S10_TipPlaque', (0, -1.12, 3.2), (1.25, 0.08, 0.42), mat('dj_plaque', '#3a1f16', rough=0.5), bevel=0.03)
     text3d('S10_TipText', '鱼嘴', (0, -1.17, 3.2), 0.27, mat('dj_plaque_gold', '#f4cf7a', rough=0.3, metal=0.7, emission='#d9a23a', emit_strength=0.4), font=L.FONT_SERIF_BLACK, extrude=0.015, rot=(math.pi / 2, 0, 0), spacing=1.12)
-    # foam wakes along both sides of levee + around tip
-    foam_m = emission_mat('dj_foam', '#e9fdff', 3.0)
-    foam_m2 = mat('dj_foam_soft', '#e8fbff', rough=0.3, emission='#dff8ff', emit_strength=1.6, coat=0.3)
+    # foam wakes along both sides of levee + around tip (thinner, more broken lines)
+    foam_m = emission_mat('dj_foam', '#e9fdff', 2.4)
+    foam_m2 = mat('dj_foam_soft', '#e8fbff', rough=0.3, emission='#dff8ff', emit_strength=1.3, coat=0.3)
+    for s in (-1, 1):
+        for j in range(4):
+            off = 0.42 + j * 0.36
+            pts = []
+            for i in range(26):
+                y = 2.0 - i * 1.2
+                w = halfw(y) + off + 0.22 * math.sin(y * 0.8 + j * 1.3) + 0.12 * math.sin(y * 2.1 + j)
+                pts.append((s * w, y, 0.05 + 0.02 * j))
+            tube(f'S10_Wake_{s}_{j}', pts, 0.075 - 0.012 * j, foam_m if j == 0 else foam_m2, spline='BEZIER', bevel_res=2, radii=[0.2] + [1.0] * (len(pts) - 2) + [0.2])
+    # V-shaped bow wake at tip (layered arcs instead of straight ribbons)
     for s in (-1, 1):
         for j in range(3):
-            off = 0.55 + j * 0.42
             pts = []
-            for y in [2.0 - i * 1.2 for i in range(26)]:
-                w = halfw(y) + off + 0.25 * math.sin(y * 0.8 + j)
-                pts.append((s * w, y, 0.06 + 0.03 * j))
-            tube(f'S10_Wake_{s}_{j}', pts, 0.16 - 0.03 * j, foam_m if j == 0 else foam_m2, spline='BEZIER', bevel_res=2, radii=[0.3] + [1.0] * (len(pts) - 2) + [0.3])
-    # V-shaped bow wake at tip
+            for k in range(7):
+                t = k / 6.0
+                pts.append((s * (0.3 + (0.9 + j * 0.55) * t + 0.25 * math.sin(t * 5 + j)), 3.2 - (1.6 + j * 0.8) * t - 0.6 * t * t, 0.07))
+            tube(f'S10_BowWave_{s}_{j}', pts, 0.085 - j * 0.018, foam_m if j == 0 else foam_m2, spline='BEZIER', bevel_res=2, radii=[0.3, 0.9, 1.0, 0.85, 0.6, 0.45, 0.25])
+    # shoreline foam strips along both banks
     for s in (-1, 1):
         for j in range(2):
-            pts = [(s * 0.25, 3.2, 0.08), (s * (1.0 + j * 0.5), 2.2 - j * 0.4, 0.08), (s * (2.2 + j * 0.7), 0.2 - j * 0.8, 0.08), (s * (3.8 + j * 0.8), -2.8 - j, 0.08)]
-            tube(f'S10_BowWave_{s}_{j}', pts, 0.14 - j * 0.04, foam_m if j == 0 else foam_m2, bevel_res=2, radii=[0.4, 1.0, 0.9, 0.4])
+            pts = [(s * (37.1 + j * 0.45 + 0.25 * math.sin(y * 0.35 + j)), y, 0.05) for y in range(-18, 50, 4)]
+            tube(f'S10_ShoreFoam_{s}_{j}', pts, 0.085, foam_m2, spline='BEZIER', bevel_res=2, radii=[0.3] + [0.9] * (len(pts) - 2) + [0.3])
     # animated splash particles near tip
     for i in range(30):
         a = rng.uniform(-1, 1); px = a * 1.6; py = 2.4 + rng.uniform(-0.8, 0.8)
@@ -278,16 +324,19 @@ def build_S10(shot, preview=False):
     # ---------- hills, mountains, trees
     tree_m = mat('dj_tree', '#2f5c3e', rough=0.8)
     tree_m2 = mat('dj_tree2', '#3f7048', rough=0.8)
-    hill_m = mat('dj_hill', '#4a7856', rough=0.9, noise_bump=0.3, noise_scale=0.6)
-    hill_m2 = mat('dj_hill2', '#5f8a64', rough=0.9, noise_bump=0.3, noise_scale=0.5)
+    hill_m = mat('dj_hill', '#3f6e50', rough=0.92, noise_bump=0.42, noise_scale=1.1)
+    hill_m2 = mat('dj_hill2', '#557f5e', rough=0.92, noise_bump=0.42, noise_scale=0.9)
     for i, (mx, my, mr, mh, mm, sc) in enumerate([(-42, 64, 24, 36, hill_m, (1.3, 0.8, 1.0)), (0, 70, 26, 40, hill_m2, (1.4, 0.8, 1.0)), (44, 66, 24, 34, hill_m, (1.3, 0.8, 1.0)), (-68, 44, 22, 30, hill_m2, (1.2, 0.8, 1.0)), (70, 46, 22, 28, hill_m, (1.2, 0.8, 1.0)), (-32, 38, 12, 16, hill_m2, (1.1, 0.9, 1.0)), (34, 40, 13, 17, hill_m, (1.1, 0.9, 1.0))]):
-        C.mountain_peak(f'S10_hill_{i}', (mx, my, -1), mr, mh, mm, seed=110 + i, scale=sc, jag=0.3, levels=10, segments=28)
+        C.mountain_peak(f'S10_hill_{i}', (mx, my, -1), mr, mh, mm, seed=110 + i, scale=sc, jag=0.44, levels=12, segments=32, peak_shift=0.2)
         C.trees_on_peak(f'S10_hilltrees_{i}', (mx, my, -1), mr, mh, 22 if mh > 24 else 10, [tree_m, tree_m2], seed=115 + i, scale=(sc[0], sc[1]), tree_h=(1.4, 2.8), spread=0.82, zmin=0.2)
-    for i in range(42):
-        side = rng.choice((-1, 1)); px = side * rng.uniform(39, 52); py = rng.uniform(-12, 45)
-        r = rng.uniform(1.2, 2.6)
-        ico(f'S10_tree_{i}', (px, py, 2.1 + r * 0.6), r, tree_m if i % 2 else tree_m2, subdiv=1, scale=(1.0, 1.0, 1.25))
-        cyl(f'S10_trunk_{i}', (px, py, 2.3), 0.16, 1.6, mat('dj_trunk', '#3a2a20', rough=0.8), vertices=6)
+    leaf_a = mat('dj_leaf_a', '#2f5c3e', rough=0.72, sss=0.06)
+    leaf_b = mat('dj_leaf_b', '#43744c', rough=0.72, sss=0.06)
+    for i in range(26):
+        side = rng.choice((-1, 1)); px = side * rng.uniform(40.5, 53); py = rng.uniform(-12, 45)
+        A.simple_tree(f'S10_banktree_{i}', (px, py, 2.0), height=rng.uniform(4.6, 7.2), canopy_radius=rng.uniform(1.8, 2.6), mat_leaf=(leaf_a if i % 2 else leaf_b), seed=1020 + i, canopy_n=5)
+    for i in range(14):
+        side = rng.choice((-1, 1)); px = side * rng.uniform(38.6, 40.2); py = rng.uniform(-14, 42)
+        ico(f'S10_bush_{i}', (px, py, 2.4), rng.uniform(0.6, 1.1), leaf_a if i % 2 else leaf_b, subdiv=2, scale=(1.1, 1.0, 0.8))
     # small temple on left hill
     cube('S10_Erwang', (-44, 24, 8.0), (5.0, 3.4, 2.6), mat('dj_temple_red', '#9a2a22', rough=0.55), bevel=0.1)
     A.pyramid_roof('S10_ErwangRoof', (-44, 24, 9.3), 6.6, 2.0, tile_b, ridge_b, upturn=0.8, ribs=4, finial=True)
@@ -329,9 +378,9 @@ def build_S11(shot, preview=False):
     glass = mat('taikoo_glass', '#12314a', rough=0.07, metal=0.65, coat=0.5)
     glass_dark = mat('taikoo_glass_dark', '#0b2034', rough=0.08, metal=0.6, coat=0.5)
     bronze = mat('taikoo_bronze', '#b58a4a', rough=0.3, metal=0.8)
-    warm_panel = emission_mat('taikoo_warm_panel', '#ffc27a', 2.6)
-    warm_panel2 = emission_mat('taikoo_warm_panel2', '#ffd9a8', 2.2)
-    cool_panel = emission_mat('taikoo_cool_panel', '#9fd8ff', 1.8)
+    warm_panel = emission_mat('taikoo_warm_panel', '#ffb866', 1.5)
+    warm_panel2 = emission_mat('taikoo_warm_panel2', '#ffd0a0', 1.25)
+    cool_panel = emission_mat('taikoo_cool_panel', '#9fd8ff', 1.15)
     tile = mat('taikoo_tile', '#223a42', rough=0.55, noise_bump=0.18, noise_scale=10.0, coat=0.2)
     ridge = mat('taikoo_ridge', '#50666c', rough=0.5, metal=0.2)
     white_wall = mat('taikoo_wall', '#d8d2c4', rough=0.72, noise_bump=0.12, noise_scale=5.0)
@@ -348,13 +397,15 @@ def build_S11(shot, preview=False):
         z = 1.2 + k * 2.8
         cube(f'S11_MallMullionH_{k}', (mall_x, front_y - 0.06, z), (mall_w - 0.5, 0.12, 0.14), bronze, bevel=0.02)
     # lit interior display panels on lower floors
-    for r in range(3):
-        for c in range(5):
-            if (r, c) in ((1, 2), (1, 3)):
+    for r in range(4):
+        for c in range(6):
+            if (r, c) in ((2, 2), (2, 3), (1, 4), (0, 5), (3, 0), (1, 1)):
                 continue
-            x = mall_x - mall_w / 2 + 2.1 + c * 3.2; z = 2.6 + r * 2.8
-            cube(f'S11_MallWin_{r}_{c}', (x, front_y - 0.12, z), (2.5, 0.06, 1.9), warm_panel if (r + c) % 3 else warm_panel2)
-            cube(f'S11_MallWinCross_{r}_{c}', (x, front_y - 0.16, z), (0.08, 0.06, 1.9), bronze)
+            x = mall_x - mall_w / 2 + 1.85 + c * 2.66; z = 2.45 + r * 2.42
+            pm = warm_panel if (r * 3 + c) % 4 else (cool_panel if (r + c) % 5 == 0 else warm_panel2)
+            cube(f'S11_MallWin_{r}_{c}', (x, front_y - 0.12, z), (1.85, 0.06, 1.55), pm)
+            cube(f'S11_MallWinCross_{r}_{c}', (x, front_y - 0.16, z), (0.07, 0.06, 1.55), bronze)
+            cube(f'S11_MallWinCrossH_{r}_{c}', (x, front_y - 0.16, z + 0.2), (1.85, 0.06, 0.07), bronze)
     # entrance canopy
     cube('S11_MallCanopy', (mall_x - 1.0, front_y - 1.0, 3.4), (9.0, 2.0, 0.18), bronze, bevel=0.05)
     cube('S11_MallCanopyGlow', (mall_x - 1.0, front_y - 1.0, 3.28), (8.4, 1.7, 0.04), warm_panel2)
@@ -369,20 +420,9 @@ def build_S11(shot, preview=False):
     sphere('S11_PandaBody', (mall_x + 0.6, mall_y + 0.6, ledge_z + 1.6), 3.0, mw, scale=(1.15, 1.15, 0.92))
     sphere('S11_PandaSaddle', (mall_x + 0.6, mall_y + 0.5, ledge_z + 2.7), 2.7, mb, scale=(1.18, 1.0, 0.42))
     # head root, tilted down toward camera
-    head = empty('S11_PandaHeadRoot', (mall_x - 0.4, front_y + 0.1, ledge_z + 2.55))
+    head = empty('S11_PandaHeadRoot', (mall_x - 0.4, front_y + 0.1, ledge_z + 2.3))
     head.rotation_euler = (0.42, 0.0, 0.12)
-    sphere('S11_PandaHead', (0, 0, 0), 2.35, mw, scale=(1.08, 0.96, 0.97), parent=head, segments=40, rings=24)
-    for s in (-1, 1):
-        sphere(f'S11_PandaEar_{s}', (s * 1.65, 0.15, 1.75), 0.72, mb, scale=(1.0, 0.72, 1.0), parent=head)
-        sphere(f'S11_PandaEarIn_{s}', (s * 1.65, -0.15, 1.72), 0.38, mat('ifs_panda_ear_in', '#2c2828', rough=0.7), scale=(1.0, 0.55, 1.0), parent=head)
-        # eye patches (front is -Y)
-        sphere(f'S11_PandaPatch_{s}', (s * 0.86, -2.02, 0.28), 1.0, mb, scale=(0.58, 0.28, 0.82), rot=(0, s * 0.42, 0), parent=head)
-        sphere(f'S11_PandaEyeWhite_{s}', (s * 0.82, -2.24, 0.34), 0.19, mat('ifs_eye_white', '#f5f2e8', rough=0.2), parent=head, segments=18, rings=12)
-        sphere(f'S11_PandaPupil_{s}', (s * 0.80, -2.40, 0.36), 0.105, mb, parent=head, segments=14, rings=10)
-        sphere(f'S11_PandaGlint_{s}', (s * 0.78, -2.47, 0.40), 0.035, emission_mat('ifs_glint', '#ffffff', 3.0), parent=head, segments=8, rings=6)
-    sphere('S11_PandaMuzzle', (0, -1.95, -0.62), 1.05, mw, scale=(1.08, 0.72, 0.72), parent=head)
-    sphere('S11_PandaNose', (0, -2.72, -0.40), 0.30, mb, scale=(1.25, 0.72, 0.82), parent=head)
-    tube('S11_PandaMouth', [(-0.32, -2.6, -0.78), (0, -2.68, -0.95), (0.32, -2.6, -0.78)], 0.055, mb, bevel_res=3, parent=head)
+    A._panda_face(head, 0.0, 0.0, 0.0, 2.35, mw, mb, name='S11_Panda')
     # arms draped over ledge + huge paws with pink pads
     for s in (-1, 1):
         pts = [(s * 2.55, mall_y - 1.8, ledge_z + 1.9), (s * 2.95, front_y - 0.3, ledge_z + 0.75), (s * 2.85, front_y - 0.55, ledge_z - 0.65), (s * 2.72, front_y - 0.62, ledge_z - 1.55)]
@@ -407,6 +447,8 @@ def build_S11(shot, preview=False):
             cube(f"{name}_lattice_{k}", (-w * 0.34 + k * w * 0.68 / 4, -d / 2 - 0.15, h * 0.42), (0.07, 0.05, h * 0.44), wood, parent=root)
         cube(name + "_beam", (0, -d / 2 - 0.1, h * 0.72), (w * 1.02, 0.16, 0.24), wood, bevel=0.04, parent=root)
         A.chinese_roof(name + "_roof", (0, 0, h + 0.08), w + 1.3, d + 1.4, h * 0.34 + 0.7, tile, ridge, rot_z=0.0, upturn=0.6, thickness=0.1, ribs=4, parent=root)
+        for li, lx in enumerate((-w * 0.34, w * 0.34)):
+            A.lantern(f"{name}_lantern_{li}", (lx, -d / 2 - 0.42, h * 0.62), radius=0.2, emit=1.4, light_energy=0, body_mat=mat('taikoo_lantern', '#e8452a', rough=0.35, emission='#ff5a2e', emit_strength=1.3, coat=0.25), parent=root)
         if sign:
             cube(name + "_signboard", (0, -d / 2 - 0.24, h * 0.78), (min(w * 0.62, 3.0), 0.1, 0.62), wood, bevel=0.04, parent=root)
             text3d(name + "_signtext", sign, (0, -d / 2 - 0.30, h * 0.78), 0.36, mat('taikoo_sign_' + sign, sign_color, rough=0.35, metal=0.4, emission=sign_color, emit_strength=0.9), font=L.FONT_SERIF_BLACK, extrude=0.015, rot=(math.pi / 2, 0, 0), spacing=1.1, parent=root)
@@ -729,7 +771,7 @@ def build_S13(shot, preview=False):
     rng = random.Random(1313)
     # table + woven mat
     table_m = mat('hotpot_table', '#3b1e14', rough=0.38, noise_bump=0.18, noise_scale=8.0, coat=0.3)
-    plane('S13_Table', (0, 0, 0.5), 500, 500, table_m)
+    plane('S13_Table', (0, 0, 0.5), 4000, 4000, table_m)
     mat_m = mat('hotpot_mat', '#6a4528', rough=0.72, noise_bump=0.3, noise_scale=22.0)
     cyl('S13_Mat', (0, 0, 0.515), 1.52, 0.03, mat_m, vertices=48)
     torus('S13_MatRim', (0, 0, 0.535), 1.46, 0.03, mat('hotpot_mat_rim', '#8a5c34', rough=0.6), major_segments=56, minor_segments=8)
@@ -805,6 +847,43 @@ def build_S13(shot, preview=False):
     for i in range(3):
         px, py, pz = rand_pos(0.2, 0.72, 0.975)
         sphere(f'S13_Mushroom_{i}', (px, py, pz), 0.09, mush_m, scale=(1.2, 1.0, 0.32), rot=(0, 0, rng.uniform(0, 3)), segments=16, rings=10)
+    # ---------- richer ingredients: lotus root, potato, tofu, greens, meatballs, enoki
+    lotus_m = mat('hotpot_lotus', '#e2cfa0', rough=0.45, sss=0.1, coat=0.2)
+    hole_m = mat('hotpot_lotus_hole', '#6a4a28', rough=0.6)
+    potato_m = mat('hotpot_potato', '#e6c26a', rough=0.4, sss=0.12, coat=0.2)
+    tofu_m = mat('hotpot_tofu', '#f0e2bc', rough=0.5, sss=0.15, noise_bump=0.25, noise_scale=30.0)
+    meatball_m = mat('hotpot_meatball', '#7a4a34', rough=0.42, coat=0.35, noise_bump=0.3, noise_scale=26.0)
+    stem_m = mat('hotpot_stem', '#e9e6d4', rough=0.4, sss=0.1)
+    green_m = mat('hotpot_green', '#3f8a3a', rough=0.42, sss=0.15)
+    enoki_m = mat('hotpot_enoki', '#efe6cf', rough=0.45, sss=0.1)
+    for i, (a0, rad) in enumerate(((0.4, 0.70), (1.9, 0.64), (3.4, 0.72), (4.9, 0.66))):
+        cx, cy = math.cos(a0) * rad, math.sin(a0) * rad
+        cyl(f'S13_Lotus_{i}', (cx, cy, 0.975), 0.085, 0.022, lotus_m, vertices=20, rot=(rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), 0), bevel=0.006)
+        for k in range(7):
+            hx = cx + (0.045 * math.cos(TAU * k / 6) if k else 0)
+            hy = cy + (0.045 * math.sin(TAU * k / 6) if k else 0)
+            cyl(f'S13_LotusHole_{i}_{k}', (hx, hy, 0.987), 0.012, 0.006, hole_m, vertices=10)
+    for i, (a0, rad) in enumerate(((0.9, 0.78), (2.6, 0.70), (4.2, 0.76), (5.5, 0.62))):
+        cx, cy = math.cos(a0) * rad, math.sin(a0) * rad
+        cyl(f'S13_Potato_{i}', (cx, cy, 0.972), rng.uniform(0.075, 0.095), 0.016, potato_m, vertices=18, rot=(rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), rng.uniform(0, 3)), bevel=0.006)
+    for i, (a0, rad) in enumerate(((0.1, 0.56), (1.2, 0.50), (2.2, 0.74), (3.1, 0.52), (5.0, 0.55), (5.8, 0.74))):
+        cx, cy = math.cos(a0) * rad, math.sin(a0) * rad
+        cube(f'S13_Tofu_{i}', (cx, cy, 0.982), (0.095, 0.09, 0.075), tofu_m, rot=(rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), rng.uniform(0, 1.5)), bevel=0.02, parent=None)
+    for i, (a0, rad) in enumerate(((1.5, 0.66), (3.8, 0.56), (4.4, 0.74))):
+        cx, cy = math.cos(a0) * rad, math.sin(a0) * rad
+        for j in range(2):
+            tube(f'S13_GreenStem_{i}_{j}', [(cx, cy, 0.95), (cx + 0.03 * (j - 0.5), cy, 1.03), (cx + 0.06 * (j - 0.5), cy + 0.02, 1.10)], 0.022, stem_m, bevel_res=2, radii=[1.2, 1.0, 0.8])
+            for k in range(3):
+                A.leaf_cluster(f'S13_GreenLeaf_{i}_{j}_{k}', (cx + 0.06 * (j - 0.5), cy + 0.02, 1.09), n=4, length=0.16, width=0.075, mat_leaf=green_m, seed=1300 + i * 9 + j * 3 + k, droop=0.35, rot=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), TAU * k / 3 + i))
+    for i in range(6):
+        a0 = TAU * i / 6 + 0.5; rad = 0.60 + 0.08 * (i % 2)
+        sphere(f'S13_Meatball_{i}', (math.cos(a0) * rad, math.sin(a0) * rad, 0.995), 0.048, meatball_m, scale=(1.05, 1.0, 0.82), segments=16, rings=10)
+    for i, (a0, rad) in enumerate(((2.9, 0.78), (5.2, 0.50))):
+        cx, cy = math.cos(a0) * rad, math.sin(a0) * rad
+        for j in range(9):
+            aa = TAU * j / 9 + i; rr = 0.02 + 0.035 * (j % 2)
+            tube(f'S13_Enoki_{i}_{j}', [(cx + rr * math.cos(aa), cy + rr * math.sin(aa), 0.95), (cx + (rr + 0.02) * math.cos(aa), cy + (rr + 0.02) * math.sin(aa), 1.06)], 0.008, enoki_m, spline='POLY', bevel_res=1)
+            sphere(f'S13_EnokiCap_{i}_{j}', (cx + (rr + 0.02) * math.cos(aa), cy + (rr + 0.02) * math.sin(aa), 1.065), 0.016, enoki_m, scale=(1.0, 1.0, 0.55), segments=8, rings=6)
     # ---------- tripe + chopsticks dipping (七上八下)
     dip = empty('S13_DipRoot', (0.12, 0.12, 1.46))
     tripe_m = mat('hotpot_tripe', '#543428', rough=0.36, coat=0.45, sss=0.08, noise_bump=0.55, noise_scale=28.0)
@@ -885,40 +964,49 @@ def build_S14(shot, preview=False):
     cube('S14_GrillInner', (0, 0, 1.215), (1.62, 0.6, 0.06), mat('bbq_inner', '#0f0d0c', rough=0.8))
     cube('S14_GrillFront', (0, -0.375, 1.05), (1.62, 0.04, 0.26), mat('bbq_front', '#3a1a12', rough=0.5), bevel=0.03)
     # glowing charcoal
-    ember_m = mat('bbq_ember', '#ff5a14', rough=0.6, emission='#ff5a14', emit_strength=3.6, noise_bump=0.5, noise_scale=12.0)
+    ember_m = mat('bbq_ember', '#d83c0a', rough=0.65, emission='#ff3c08', emit_strength=0.9, noise_bump=0.5, noise_scale=12.0)
     char_m = mat('bbq_charcoal', '#1a1512', rough=0.85, noise_bump=0.4, noise_scale=10.0)
-    ember_m2 = mat('bbq_ember2', '#ff8a2a', rough=0.55, emission='#ff7a1a', emit_strength=4.5)
+    ember_m2 = mat('bbq_ember2', '#e05410', rough=0.6, emission='#ff5a10', emit_strength=1.3)
     for i in range(30):
         x = rng.uniform(-0.78, 0.78); y = rng.uniform(-0.25, 0.25)
         r = rng.uniform(0.05, 0.11)
-        m = ember_m if i % 3 else (char_m if i % 5 == 0 else ember_m2)
+        m = char_m if (y < -0.08 and i % 2 == 0) else (ember_m if i % 3 else ember_m2)
         ico(f'S14_Charcoal_{i}', (x, y, 1.245 + rng.uniform(-0.02, 0.03)), r, m, subdiv=1, scale=(rng.uniform(0.9, 1.4), rng.uniform(0.8, 1.2), rng.uniform(0.55, 0.85)), rot=(rng.uniform(0, 3), rng.uniform(0, 3), rng.uniform(0, 3)))
+    # ember bed glow under the charcoal
+    cube('S14_EmberBed', (0, 0, 1.232), (1.56, 0.54, 0.02), emission_mat('bbq_ember_bed', '#a82406', 0.45))
     # grate bars
     for i in range(11):
         x = -0.75 + i * 0.15
         cyl(f'S14_Grate_{i}', (x, 0, 1.29), 0.015, 0.72, metal_l, vertices=8, rot=(math.pi / 2, 0, 0))
     # skewers (5 static + 1 hero turning)
     stick_m = mat('bbq_stick', '#c9a46a', rough=0.55)
-    meat_m = mat('bbq_meat', '#521a0e', rough=0.3, coat=0.55, coat_rough=0.1, sss=0.06, noise_bump=0.55, noise_scale=30.0)
-    meat_m2 = mat('bbq_meat2', '#6e2412', rough=0.32, coat=0.5, sss=0.06, noise_bump=0.5, noise_scale=26.0)
-    fat_m = mat('bbq_fat', '#e0b070', rough=0.3, coat=0.5, sss=0.2)
+    meat_m = mat('bbq_meat', '#96401c', rough=0.46, coat=0.25, coat_rough=0.14, sss=0.08, noise_bump=0.32, noise_scale=20.0)
+    meat_m2 = mat('bbq_meat2', '#b05422', rough=0.48, coat=0.22, coat_rough=0.14, sss=0.08, noise_bump=0.32, noise_scale=18.0)
+    fat_m = mat('bbq_fat', '#cf9354', rough=0.38, coat=0.45, sss=0.08)
     pep_m = mat('bbq_pepper', '#3f8a3a', rough=0.35, coat=0.4)
+    char_m2 = mat('bbq_char_glaze', '#3e1a0c', rough=0.42, coat=0.4)
     chili_flake = mat('bbq_chili_flake', '#d83418', rough=0.45, emission='#8a1c08', emit_strength=0.4)
     def make_skewer(name, y, z=1.33, n=4, parent=None, local=False):
         root = empty(name, (0 if local else 0.05, y, z), parent=parent)
-        tube(name + "_stick", [(-1.05, 0, 0), (0.95, 0, 0)], 0.012, stick_m, spline='POLY', bevel_res=2, parent=root)
+        tube(name + "_stick", [(-1.06, 0, 0), (0.96, 0, 0)], 0.011, stick_m, spline='POLY', bevel_res=2, parent=root)
+        cone(name + "_tip", (-1.09, 0, 0), 0.012, 0.07, stick_m, vertices=8, rot=(0, -math.pi / 2, 0), parent=root)
         for k in range(n):
-            cx = -0.48 + k * 0.27
+            cx = -0.52 + k * 0.275
             m = meat_m if k % 2 == 0 else meat_m2
-            sphere(f"{name}_meat_{k}", (cx, 0, 0.01), 0.11, m, scale=(1.05, 0.82, 0.62), rot=(0, 0, rng.uniform(-0.2, 0.2)), parent=root, segments=16, rings=10)
+            w = rng.uniform(0.145, 0.185); d = rng.uniform(0.125, 0.165); h = rng.uniform(0.095, 0.13)
+            # hand-cut meat chunk: irregular rounded lump (ico sphere, random squash & tilt)
+            ico(f"{name}_meat_{k}", (cx + rng.uniform(-0.012, 0.012), rng.uniform(-0.01, 0.01), 0.012 + h * 0.35), 0.095, m, subdiv=2,
+                scale=(w / 0.19, d / 0.19, h / 0.19), rot=(rng.uniform(-0.35, 0.35), rng.uniform(-0.3, 0.3), rng.uniform(-0.6, 0.6)), parent=root)
+            # charred glaze patch on one shoulder of the chunk
+            sphere(f"{name}_char_{k}", (cx + rng.uniform(-0.03, 0.03), rng.uniform(-0.025, 0.025), 0.012 + h * 0.7), 0.038, char_m2, scale=(rng.uniform(0.9, 1.5), rng.uniform(0.5, 0.9), 0.13), rot=(0, 0, rng.uniform(0, 3)), parent=root, segments=12, rings=6)
             if k % 2 == 1:
-                cube(f"{name}_fat_{k}", (cx + 0.08, 0.02, 0.04), (0.08, 0.11, 0.06), fat_m, bevel=0.025, parent=root)
-            cube(f"{name}_pep_{k}", (cx - 0.07, -0.02, 0.04), (0.07, 0.1, 0.06), pep_m, bevel=0.02, parent=root)
-            # chili flakes on meat
-            for j in range(5):
-                sphere(f"{name}_flake_{k}_{j}", (cx + rng.uniform(-0.08, 0.08), rng.uniform(-0.07, 0.07), 0.072), rng.uniform(0.007, 0.012), chili_flake, segments=6, rings=4, parent=root)
+                cube(f"{name}_pep_{k}", (cx + 0.128, 0.0, 0.028), (0.07, 0.1, 0.06), pep_m, rot=(0.15, 0.1, 0.25), bevel=0.024, parent=root)
+            if k % 4 == 2:
+                cube(f"{name}_fat_{k}", (cx - 0.125, 0.005, 0.022), (0.055, 0.085, 0.045), fat_m, rot=(0.1, -0.1, 0.2), bevel=0.02, parent=root)
+            for j in range(6):
+                sphere(f"{name}_flake_{k}_{j}", (cx + rng.uniform(-0.07, 0.07), rng.uniform(-0.06, 0.06), 0.012 + h * 0.5 + rng.uniform(0.0, 0.012)), rng.uniform(0.006, 0.011), chili_flake, segments=6, rings=4, parent=root)
         return root
-    for i, y in enumerate((-0.24, -0.13, 0.25)):
+    for i, y in enumerate((-0.31, -0.2, -0.09, 0.25, 0.35)):
         make_skewer(f'S14_Skewer_{i}', y, z=1.335, n=4)
     # hero turning skewer
     hero = empty('S14_HeroSkewerRoot', (0.2, 0.07, 1.36))
@@ -989,9 +1077,9 @@ def build_S14(shot, preview=False):
     for i, p in enumerate(wire_pts):
         sphere(f'S14_WireBulb_{i}', (p[0], p[1], p[2] - 0.12), 0.06, emission_mat('s14_wire_bulb', '#ffd08a', 9.0), segments=8, rings=6)
     # lights
-    spot_light('S14_Key', (-3.0, 2.6, 4.8), (0, 0, 1.3), energy=1000, color='#ffd0a0', size=36, blend=0.5, radius=0.3)
-    point_light('S14_EmberL', (-0.4, 0.0, 1.45), 70, '#ff5a14', radius=0.4, shadow=False)
-    point_light('S14_EmberR', (0.45, 0.1, 1.45), 60, '#ff6a1a', radius=0.4, shadow=False)
+    spot_light('S14_Key', (-3.0, 2.6, 4.8), (0, 0, 1.3), energy=640, color='#ffd0a0', size=36, blend=0.5, radius=0.3)
+    point_light('S14_EmberL', (-0.4, 0.0, 1.45), 38, '#ff5a14', radius=0.4, shadow=False)
+    point_light('S14_EmberR', (0.45, 0.1, 1.45), 32, '#ff6a1a', radius=0.4, shadow=False)
     area_light('S14_Rim', (2.6, 3.0, 3.2), (0, 0, 1.3), energy=380, color='#ff8a4a', size=2.4, shadow=False)
     area_light('S14_Fill', (2.4, -4.2, 2.8), (0, 0, 1.35), energy=95, color='#5a86c8', size=3.0, shadow=False)
     # camera
@@ -1005,7 +1093,7 @@ def build_S14(shot, preview=False):
         (86, (0.8, -5.25, 1.88), (0.2, 0, 1.36), 90),
         (95, (0.95, -5.2, 1.85), (0.22, 0, 1.36), 90),
     ], shot['n'])
-    C.finalize_scene(shot, preview=preview, exposure=0.34)
+    C.finalize_scene(shot, preview=preview, exposure=0.28)
     return scene
 
 # ============================================================================= S15 一桌川菜
@@ -1148,9 +1236,9 @@ def build_S15(shot, preview=False):
     def make_toast(name, side, sleeve_mat, init_pos):
         root = empty(name, init_pos)
         # arm extending outward off-frame
-        tube(name + "_arm", [(0, 0, 0), (side * 0.55, 0.16, -0.12), (side * 1.35, 0.42, -0.55)], 0.068, sleeve_mat, radii=[1.0, 1.05, 1.15], bevel_res=3, parent=root)
-        cyl(name + "_cuff", (side * 0.02, 0, 0), 0.08, 0.09, sleeve_mat, vertices=16, rot=(0, math.pi / 2, 0), parent=root, bevel=0.02)
-        sphere(name + "_hand", (0, 0, 0), 0.072, skin, scale=(1.0, 1.05, 1.0), parent=root, segments=16, rings=10)
+        tube(name + "_arm", [(0, 0, 0), (side * 0.55, 0.2, -0.14), (side * 1.35, 0.5, -0.6)], 0.052, sleeve_mat, radii=[1.0, 1.05, 1.15], bevel_res=3, parent=root)
+        cyl(name + "_cuff", (side * 0.02, 0, 0), 0.062, 0.08, sleeve_mat, vertices=16, rot=(0, math.pi / 2, 0), parent=root, bevel=0.02)
+        sphere(name + "_hand", (0, 0, 0), 0.06, skin, scale=(1.0, 1.05, 1.0), parent=root, segments=16, rings=10)
         # glass mug
         glass = mat('s15_glass', '#dfeef2', rough=0.04, coat=0.8, alpha=0.38)
         mug = empty(name + "_mug", (0, -0.02, 0.14), parent=root); mug.rotation_euler = (0, side * -0.25, 0)
@@ -1160,16 +1248,16 @@ def build_S15(shot, preview=False):
             sphere(f'{name}_foam_{k}', (math.cos(k * 1.7) * 0.03, math.sin(k * 1.7) * 0.03, 0.085 + (k % 2) * 0.012), 0.045, mat('s15_foam', '#f4ecd8', rough=0.6, sss=0.2), scale=(1.2, 1.0, 0.7), parent=mug, segments=12, rings=8)
         torus(name + "_mugHandle", (side * 0.1, 0, 0.0), 0.065, 0.018, glass, rot=(math.pi / 2, 0, 0), parent=mug, major_segments=20, minor_segments=6)
         return root
-    tL = make_toast('S15_ToastL', -1, mat('s15_sleeve_l', '#5e4034', rough=0.78), (-2.0, -0.25, 1.5))
-    tR = make_toast('S15_ToastR', 1, mat('s15_sleeve_r', '#34304e', rough=0.78), (2.0, -0.3, 1.5))
+    tL = make_toast('S15_ToastL', -1, mat('s15_sleeve_l', '#2e3f52', rough=0.8, noise_bump=0.06, noise_scale=24.0), (-2.15, -0.42, 1.46))
+    tR = make_toast('S15_ToastR', 1, mat('s15_sleeve_r', '#5a2f2a', rough=0.8, noise_bump=0.06, noise_scale=24.0), (2.15, -0.46, 1.46))
     def toast_keys(root, side, start_pos, close_pos):
         keys = [(-HANDLE, start_pos, 0.0), (0, start_pos, 0.0), (10, start_pos, 0.0), (40, (start_pos[0] * 0.7 + close_pos[0] * 0.3, start_pos[1] * 0.7 + close_pos[1] * 0.3, start_pos[2] + 0.06), 0.0), (58, close_pos, side * -0.12), (63, (close_pos[0] + side * -0.03, close_pos[1], close_pos[2] + 0.03), side * -0.28), (70, (close_pos[0] + side * 0.22, close_pos[1], close_pos[2] + 0.02), side * -0.15), (88, (close_pos[0] + side * 0.55, close_pos[1] + 0.04, close_pos[2] - 0.02), side * -0.05), (shot['n'] - 1 + HANDLE, (close_pos[0] + side * 0.72, close_pos[1] + 0.06, close_pos[2] - 0.04), 0.0)]
         for lf, pos, ry in keys:
             root.location = pos; root.rotation_euler = (0, ry, 0)
             root.keyframe_insert('location', frame=sf(lf)); root.keyframe_insert('rotation_euler', frame=sf(lf))
         set_interp(root, 'BEZIER', 'AUTO_CLAMPED')
-    toast_keys(tL, -1, (-2.0, -0.25, 1.5), (-0.11, -0.1, 1.76))
-    toast_keys(tR, 1, (2.0, -0.3, 1.5), (0.11, -0.1, 1.76))
+    toast_keys(tL, -1, (-2.15, -0.42, 1.46), (-0.11, -0.1, 1.76))
+    toast_keys(tR, 1, (2.15, -0.46, 1.46), (0.11, -0.1, 1.76))
     # clink sparkle burst
     spark_m = emission_mat('s15_spark', '#ffe2a0', 12.0)
     clink = empty('S15_ClinkBurst', (0, -0.1, 1.93))
@@ -1246,23 +1334,27 @@ def build_S16(shot, preview=False):
     rock_near = mat('snow_rock_near', '#2f4a60', rough=0.88, noise_bump=0.3, noise_scale=0.5)
     snow = mat('snow_cap', '#f3f1ee', rough=0.55, sss=0.08, emission='#d8e2f0', emit_strength=0.12, noise_bump=0.1, noise_scale=0.5)
     snow_warm = mat('snow_cap_warm', '#f6ece2', rough=0.55, sss=0.08, emission='#e8c8b8', emit_strength=0.12, noise_bump=0.1, noise_scale=0.5)
-    smat_cool = C.snow_mountain_mat('s16_snowmat_cool', rock='#3b566e', snow='#f2f0ee', snowline=0.46, noise_scale=2.8, noise_amt=0.24, emission=0.08)
-    smat_warm = C.snow_mountain_mat('s16_snowmat_warm', rock='#4a627c', snow='#f7ebe2', snowline=0.44, noise_scale=2.4, noise_amt=0.26, emission=0.1)
-    smat_far = C.snow_mountain_mat('s16_snowmat_far', rock='#4c6780', snow='#f3e6e0', snowline=0.48, noise_scale=2.2, noise_amt=0.22, emission=0.1)
+    smat_cool = C.snow_mountain_mat('s16_snowmat_cool', rock='#3b566e', snow='#f2f0ee', snowline=0.60, noise_scale=2.8, noise_amt=0.28, emission=0.08)
+    smat_warm = C.snow_mountain_mat('s16_snowmat_warm', rock='#4a627c', snow='#f7ebe2', snowline=0.57, noise_scale=2.4, noise_amt=0.30, emission=0.1)
+    smat_far = C.snow_mountain_mat('s16_snowmat_far', rock='#4c6780', snow='#f3e6e0', snowline=0.62, noise_scale=2.2, noise_amt=0.26, emission=0.1)
     peaks = [
-        (-14, 38, 24, 46, rock, snow, (1.3, 0.85, 1.0), 161, 0.40, 0.34),
-        (-48, 60, 27, 42, rock2, snow_warm, (1.3, 0.85, 1.0), 162, 0.44, 0.32),
-        (16, 54, 23, 36, rock, snow, (1.35, 0.85, 1.0), 163, 0.46, 0.32),
-        (50, 64, 27, 38, rock2, snow_warm, (1.3, 0.85, 1.0), 164, 0.44, 0.3),
-        (-82, 84, 28, 32, rock, snow_warm, (1.3, 0.85, 1.0), 165, 0.5, 0.3),
-        (84, 90, 28, 34, rock2, snow, (1.3, 0.85, 1.0), 166, 0.5, 0.3),
-        (-34, 72, 26, 44, rock2, snow, (1.25, 0.8, 1.0), 167, 0.42, 0.34),
+        (-14, 38, 24, 46, rock, snow, (1.3, 0.85, 1.0), 161, 0.40, 0.50),
+        (-48, 60, 27, 42, rock2, snow_warm, (1.3, 0.85, 1.0), 162, 0.44, 0.48),
+        (16, 54, 23, 36, rock, snow, (1.35, 0.85, 1.0), 163, 0.46, 0.50),
+        (50, 64, 27, 38, rock2, snow_warm, (1.3, 0.85, 1.0), 164, 0.44, 0.46),
+        (-82, 84, 28, 32, rock, snow_warm, (1.3, 0.85, 1.0), 165, 0.5, 0.46),
+        (84, 90, 28, 34, rock2, snow, (1.3, 0.85, 1.0), 166, 0.5, 0.46),
+        (-34, 72, 26, 44, rock2, snow, (1.25, 0.8, 1.0), 167, 0.42, 0.50),
+        (-66, 74, 22, 34, rock, snow, (1.3, 0.85, 1.0), 181, 0.5, 0.52),
+        (34, 44, 18, 27, rock2, snow_warm, (1.3, 0.85, 1.0), 182, 0.48, 0.52),
+        (-28, 48, 18, 30, rock, snow_warm, (1.3, 0.85, 1.0), 183, 0.48, 0.52),
+        (68, 82, 24, 33, rock2, snow, (1.3, 0.85, 1.0), 184, 0.5, 0.48),
     ]
     for i, (mx, my, mr, mh, mrk, snw, sc, sd, sl, jg) in enumerate(peaks):
         sm = smat_cool if i % 3 == 0 else (smat_warm if i % 3 == 1 else smat_far)
-        C.mountain_peak(f'S16_peak_{i}', (mx, my, -1), mr, mh, sm, mat_snow=None, seed=sd, scale=sc, jag=jg, levels=16, segments=44, peak_shift=0.14)
+        C.mountain_peak(f'S16_peak_{i}', (mx, my, -1), mr, mh, sm, mat_snow=None, seed=sd, scale=sc, jag=jg, levels=16, segments=48, peak_shift=0.16 + 0.05 * (i % 3))
     for i, (mx, my, mr, mh, sd) in enumerate([(-32, 22, 15, 12, 168), (22, 20, 16, 11, 169), (-60, 26, 17, 13, 170), (58, 28, 18, 14, 171)]):
-        C.mountain_peak(f'S16_ridge_{i}', (mx, my, -1), mr, mh, rock_near, seed=sd, scale=(1.5, 0.75, 1.0), jag=0.28, levels=10, segments=28)
+        C.mountain_peak(f'S16_ridge_{i}', (mx, my, -1), mr, mh, smat_far if i % 2 else smat_cool, seed=sd, scale=(1.5, 0.75, 1.0), jag=0.42, levels=12, segments=32, peak_shift=0.2)
     # cloud sea
     cloud_warm = C.soft_cloud_mat('s16_cloud_warm', '#f6d6c0', emit=0.5)
     cloud_rose = C.soft_cloud_mat('s16_cloud_rose', '#eec2bc', emit=0.45)
@@ -1282,13 +1374,13 @@ def build_S16(shot, preview=False):
     win_cool = emission_mat('s16_win_cool', '#9fd2f0', 2.6)
     win_dark = mat('s16_win_dark', '#0e1c2a', rough=0.25, metal=0.4)
     facades = [mat('s16_fac_a', '#1e3448', rough=0.3, metal=0.35), mat('s16_fac_b', '#2a4054', rough=0.35, metal=0.3), mat('s16_fac_c', '#34405a', rough=0.45)]
-    for i in range(26):
-        x = rng.uniform(-34, 34); y = rng.uniform(-25, -8); h = rng.uniform(4.5, 12.5)
+    for i in range(36):
+        x = rng.uniform(-36, 36); y = rng.uniform(-26, -7); h = rng.uniform(3.6, 10.5)
         if abs(x - 5) < 6 and abs(y + 18) < 5:
-            h = min(h, 5.0)
+            h = min(h, 4.2)
         if abs(x + 11) < 7 and abs(y + 20) < 5:
-            h = min(h, 5.5)
-        A.city_building(f'S16_bld_{i}', (x, y, 0), rng.uniform(3.2, 5.6), rng.uniform(3.0, 5.0), h, facades[i % 3], win_lit if i % 3 else win_cool, win_dark, cols=max(2, int(h * 0.35)), rows=max(2, int(h / 1.6)), lit_ratio=rng.uniform(0.25, 0.45), seed=1800 + i, bevel=0.12, roof_detail=(i % 2 == 0))
+            h = min(h, 4.6)
+        A.city_building(f'S16_bld_{i}', (x, y, 0), rng.uniform(2.6, 4.6), rng.uniform(2.6, 4.2), h, facades[i % 3], win_lit if i % 3 else win_cool, win_dark, cols=max(2, int(h * 0.4)), rows=max(2, int(h / 1.5)), lit_ratio=rng.uniform(0.30, 0.52), seed=1800 + i, bevel=0.10, roof_detail=(i % 2 == 0), lit_mat2=win_cool if i % 3 == 0 else win_lit, dim_mat=emission_mat('s16_win_dim', '#ffb060', 1.2), podium=(h > 7.5))
     A.tv_tower_339('S16_Tower339', (5, -18, 0), scale=0.054)
     A.twin_towers('S16_TwinTowers', (-11, -20, 0), scale=0.17)
     # warm glow over city

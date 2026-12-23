@@ -60,7 +60,8 @@ L.append(f"\n- 核心总帧数：**{sum(s['n'] for s in T.SHOTS)} 帧 = 75.000 �
 L.append(f"- 含 handle 总渲染帧：**{sum(s['n']+12 for s in T.SHOTS)} 帧**（每镜首 6 帧 + 尾 6 帧 = 12 帧 handle）。")
 wall_txt = f"，driver 调度墙钟 **{wall_s/60:.1f} 分钟**（{wall_s:.0f} s）" if wall_s else ""
 L.append(f"- 各镜渲染进程耗时累计 **{tot_elapsed/60:.1f} 分钟**（3 进程并行{wall_txt}）。")
-L.append("- 注：S07、S12、S15 在正式批量渲染前各有 3 帧以相同的 24 采样 / 2 步运动模糊参数单独渲染用于画面验证，正式渲染时校验通过并跳过（`skipped=3`），其耗时已计入上表。")
+if any((v.get("skipped") or 0) > 0 for v in shot_logs.values()):
+    L.append("- 注：带“跳过 N 帧”的镜头为续渲批次（跳过此前已渲染并通过校验的帧）。")
 miss = [k for k, v in M["shots"].items() if v["have"] != v["need"] or v["missing"]]
 L.append(f"- 渲染缺失检查：**{'通过（16/16 镜完整）' if not miss else '存在缺失：' + str(miss)}**。\n")
 
