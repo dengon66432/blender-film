@@ -1,0 +1,14 @@
+# Large binaries / generated artifacts (reproducible via scripts/make_all.sh)
+chengdu_film/scenes/*.blend
+chengdu_film/renders/
+chengdu_film/audio/*.wav
+chengdu_film/audio/stems/
+chengdu_film/output/*.mp4
+chengdu_film/output/*.wav
+chengdu_film/output/*.png
+chengdu_film/output/*.jpg
+chengdu_film/tools/
+chengdu_film/assets/fonts/*.ttf
+__pycache__/
+*.pyc
+*.log
