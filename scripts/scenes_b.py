@@ -20,9 +20,9 @@ def build_S09(shot, preview=False):
     area_light('S09_Fill', (30, -25, 34), (0, 6, 12), energy=16000, color='#8fb9d8', size=35, size_y=25, shadow=False)
     area_light('S09_WarmSide', (-30, -18, 26), (0, 6, 13), energy=14000, color='#ffd2a0', size=22, size_y=18, shadow=False)
     rng = random.Random(99)
-    rock_d = mat('qc_rock_dark', '#2b5148', rough=0.88, noise_bump=0.35, noise_scale=0.6)
-    rock_m = mat('qc_rock_mid', '#416b5a', rough=0.88, noise_bump=0.35, noise_scale=0.5)
-    rock_l = mat('qc_rock_light', '#5d8269', rough=0.85, noise_bump=0.3, noise_scale=0.4)
+    rock_d = C.strata_rock_mat('qc_rock_dark', ['#1d3732', '#26463d', '#2b5148', '#365e50', '#25433a'], freq=3.6, warp=5.2, rough=0.9, bump=0.4, noise_scale=1.8, strata_mix=0.62, base_col='#27483e')
+    rock_m = C.strata_rock_mat('qc_rock_mid', ['#2c4f42', '#385e4e', '#416b5a', '#4c7662', '#335749'], freq=3.4, warp=5.0, rough=0.9, bump=0.4, noise_scale=1.6, strata_mix=0.58, base_col='#3a5f50')
+    rock_l = C.strata_rock_mat('qc_rock_light', ['#44664f', '#52755c', '#5d8269', '#6a8f72', '#4c6e55'], freq=3.2, warp=4.8, rough=0.88, bump=0.38, noise_scale=1.4, strata_mix=0.55, base_col='#4f7460')
     # mountains: [x, y, radius, height, mat, scale, seed, jag]
     peaks = [
         (-8.5, 7.0, 9.5, 23.0, rock_m, (1.0, 0.85, 1.0), 91, 0.2),     # waterfall cliff
@@ -47,7 +47,7 @@ def build_S09(shot, preview=False):
     for i, (mx, my, mr, mh, mm, sc, sd, jg) in enumerate(peaks):
         if i == 0: continue
         near_temple = (i == 1)
-        C.trees_on_peak(f'S09_trees_{i}', (mx, my, -1), mr, mh, 14 if near_temple else (30 if mh > 24 else 14), tree_mats, seed=910 + i, scale=(sc[0], sc[1]), tree_h=(0.8, 1.7) if near_temple else (1.0, 2.3), spread=0.60 if near_temple else 0.86, zmin=0.12 if near_temple else 0.16)
+        C.trees_on_peak(f'S09_trees_{i}', (mx, my, -1), mr, mh, 14 if near_temple else (30 if mh > 24 else 14), tree_mats, seed=910 + i, scale=(sc[0], sc[1]), tree_h=(0.9, 1.9) if near_temple else (1.7, 3.3), spread=0.60 if near_temple else 0.86, zmin=0.12 if near_temple else 0.16, mtn_seed=sd, jag=max(jg, 0.42) + 0.06 * (i % 3), peak_shift=0.16 + 0.04 * (i % 4))
     # clouds sea
     cloud_a = C.soft_cloud_mat('qc_cloud_warm', '#f4e3d2', emit=0.45)
     cloud_b = C.soft_cloud_mat('qc_cloud_cool', '#d3e0e4', emit=0.4)
@@ -80,34 +80,36 @@ def build_S09(shot, preview=False):
     for k in range(6):
         cube(f'S09_TempleStep_{k}', (tx - 0.5, ty - 2.4 - k * 0.35, tz - 0.05 - k * 0.18), (1.8, 0.38, 0.16), stone_m, bevel=0.04)
     # dark wet rock cliff behind the waterfall
-    cliff_m = mat('qc_wf_cliff', '#223c3a', rough=0.7, noise_bump=0.45, noise_scale=1.6, coat=0.15)
-    for k, (cx, cz, cw, ch) in enumerate(((-9.6, 17.0, 3.0, 9.0), (-9.2, 10.2, 3.6, 6.5), (-10.4, 13.5, 2.0, 12.0))):
-        ico(f'S09_WFCliff_{k}', (cx, 2.6 + k * 0.15, cz), 1.0, cliff_m, subdiv=2, scale=(cw, 1.4, ch))
+    cliff_m = C.strata_rock_mat('qc_wf_cliff', ['#1c3330', '#274442', '#335450', '#2b4a45', '#213b37'], freq=4.0, warp=4.6, rough=0.78, bump=0.42, noise_scale=1.6, strata_mix=0.8, base_col='#2a4643')
+    # waterfall cliff as a compact heightfield rock buttress (jagged, layered) in front of the main peak
+    C.mountain_peak('S09_WFCliff', (-9.4, 4.7, -0.6), 3.7, 15.8, cliff_m, seed=955, scale=(1.28, 0.86, 1.0), jag=0.52, levels=12, segments=30, peak_shift=0.18)
+    for k, (cx, cy, cz, cw, cd, ch) in enumerate(((-11.2, 1.4, 1.6, 1.5, 1.2, 1.4), (-7.6, 1.3, 1.2, 1.3, 1.1, 1.1), (-9.5, 0.8, 1.0, 1.6, 1.2, 0.9))):
+        ico(f'S09_WFCliffBase_{k}', (cx, cy, cz), 1.0, cliff_m, subdiv=2, scale=(cw, cd, ch))
     for k in range(5):
         ico(f'S09_WFRock_{k}', (-10.4 + k * 0.55 + rng.uniform(-0.2, 0.2), 0.6 + rng.uniform(-0.3, 0.3), 5.3 + rng.uniform(-0.3, 0.3)), rng.uniform(0.5, 0.9), mat('qc_wf_rock', '#3a4a46', rough=0.75, noise_bump=0.4, noise_scale=2.0), subdiv=1, scale=(1.2, 0.9, 0.7))
     # waterfall ribbon on left cliff
-    wf_m = mat('qc_waterfall', '#cde9f2', rough=0.08, emission='#bfe4f2', emit_strength=0.9, coat=0.55, noise_bump=0.5, noise_scale=4.0)
+    wf_m = mat('qc_waterfall', '#bcdcea', rough=0.08, emission='#b6dcee', emit_strength=0.6, coat=0.55, noise_bump=0.5, noise_scale=4.0)
     wf_x0, wf_y0 = -9.3, 1.2
     verts, faces = [], []
     nseg = 14
     for i in range(nseg + 1):
         t = i / nseg
-        z = 21.8 - 15.8 * t
-        x = wf_x0 + 0.9 * math.sin(t * 3.4) - 0.25 * t
-        y = wf_y0 - 0.5 * t
-        w = 0.30 + 0.34 * t
+        z = 14.7 - 9.3 * t
+        x = wf_x0 + 0.5 * math.sin(t * 3.4) - 0.18 * t
+        y = wf_y0 - 0.42 * t
+        w = 0.24 + 0.42 * t
         verts.extend([(x - w, y, z), (x + w, y, z)])
     for i in range(nseg):
         a = i * 2
         faces.append((a, a + 1, a + 3, a + 2))
     wf = mesh_obj('S09_Waterfall', verts, faces, wf_m, smooth_shade=True)
     # foam mist at waterfall base
-    for i, (fx, fy, fz, fsx, fsy, op) in enumerate([(-10.2, 1.2, 6.6, 3.6, 3.6, 0.6), (-9.0, 0.6, 7.8, 4.6, 4.2, 0.5), (-11.2, 0.8, 9.0, 3.2, 3.2, 0.42), (-9.8, 0.4, 11.0, 2.8, 2.6, 0.3)]):
+    for i, (fx, fy, fz, fsx, fsy, op) in enumerate([(-10.2, 1.0, 5.3, 3.6, 3.6, 0.55), (-9.0, 0.5, 6.0, 4.6, 4.2, 0.46), (-11.2, 0.7, 6.8, 3.2, 3.2, 0.4), (-9.8, 0.3, 8.0, 2.8, 2.6, 0.28)]):
         c = L.mist_card(f'S09_WaterfallMist_{i}', (fx, fy, fz), fsx, fsy, '#f2f7fa', opacity=op, emit=1.1, noise_scale=2.4, axis='Y')
     # waterfall streak tubes
     for k in range(7):
         off = (k - 3) * 0.17
-        pts = [(-9.3 + 0.9 * math.sin(t * 3.4) - 0.25 * t + off * (0.6 + 0.5 * t), 1.05 - 0.5 * t, 21.6 - 15.6 * t) for t in [0, 0.2, 0.4, 0.6, 0.8, 1.0]]
+        pts = [(-9.3 + 0.5 * math.sin(t * 3.4) - 0.18 * t + off * (0.6 + 0.5 * t), 1.02 - 0.42 * t, 14.6 - 9.2 * t) for t in [0, 0.2, 0.4, 0.6, 0.8, 1.0]]
         tube(f'S09_WaterStreak_{k}', pts, 0.024, emission_mat('qc_wf_streak', '#eefaff', 2.2), bevel_res=2, radii=[0.5, 0.85, 1.0, 0.9, 0.8, 0.45])
     # pine foreground branch (top-left)
     # pines on slopes near temple
@@ -324,11 +326,11 @@ def build_S10(shot, preview=False):
     # ---------- hills, mountains, trees
     tree_m = mat('dj_tree', '#2f5c3e', rough=0.8)
     tree_m2 = mat('dj_tree2', '#3f7048', rough=0.8)
-    hill_m = mat('dj_hill', '#3f6e50', rough=0.92, noise_bump=0.42, noise_scale=1.1)
-    hill_m2 = mat('dj_hill2', '#557f5e', rough=0.92, noise_bump=0.42, noise_scale=0.9)
+    hill_m = C.strata_rock_mat('dj_hill', ['#2a4f3a', '#356046', '#3f6e50', '#4c7a5a', '#305a42'], freq=3.4, warp=4.8, rough=0.92, bump=0.4, noise_scale=1.8, strata_mix=0.6, base_col='#37624a')
+    hill_m2 = C.strata_rock_mat('dj_hill2', ['#3a5c44', '#486c50', '#557f5e', '#638c68', '#3f6449'], freq=3.2, warp=4.6, rough=0.92, bump=0.38, noise_scale=1.6, strata_mix=0.58, base_col='#4a7054')
     for i, (mx, my, mr, mh, mm, sc) in enumerate([(-42, 64, 24, 36, hill_m, (1.3, 0.8, 1.0)), (0, 70, 26, 40, hill_m2, (1.4, 0.8, 1.0)), (44, 66, 24, 34, hill_m, (1.3, 0.8, 1.0)), (-68, 44, 22, 30, hill_m2, (1.2, 0.8, 1.0)), (70, 46, 22, 28, hill_m, (1.2, 0.8, 1.0)), (-32, 38, 12, 16, hill_m2, (1.1, 0.9, 1.0)), (34, 40, 13, 17, hill_m, (1.1, 0.9, 1.0))]):
         C.mountain_peak(f'S10_hill_{i}', (mx, my, -1), mr, mh, mm, seed=110 + i, scale=sc, jag=0.44, levels=12, segments=32, peak_shift=0.2)
-        C.trees_on_peak(f'S10_hilltrees_{i}', (mx, my, -1), mr, mh, 22 if mh > 24 else 10, [tree_m, tree_m2], seed=115 + i, scale=(sc[0], sc[1]), tree_h=(1.4, 2.8), spread=0.82, zmin=0.2)
+        C.trees_on_peak(f'S10_hilltrees_{i}', (mx, my, -1), mr, mh, 22 if mh > 24 else 10, [tree_m, tree_m2], seed=115 + i, scale=(sc[0], sc[1]), tree_h=(1.4, 2.8), spread=0.82, zmin=0.2, mtn_seed=110 + i, jag=0.44, peak_shift=0.2)
     leaf_a = mat('dj_leaf_a', '#2f5c3e', rough=0.72, sss=0.06)
     leaf_b = mat('dj_leaf_b', '#43744c', rough=0.72, sss=0.06)
     for i in range(26):
@@ -1226,46 +1228,94 @@ def build_S15(shot, preview=False):
     # ---------- seated diners (backlit, stylized silhouettes)
     coats = [mat('s15_coat_l', '#4a2e2e', rough=0.8), mat('s15_coat_r', '#2e3a4a', rough=0.8), mat('s15_coat_bl', '#3e3a2e', rough=0.8), mat('s15_coat_br', '#4a2e3a', rough=0.8)]
     skin = mat('s15_skin', '#c99774', rough=0.7)
-    A.stylized_person('S15_DinerL', (-2.15, -0.15, 0), height=1.66, body_mat=coats[0], head_mat=skin, accent_mat=mat('s15_cap_l', '#3a2a2a', rough=0.7), pose='sit', rot_z=math.pi / 2, arm_raise=0.55, cap=True)
-    A.stylized_person('S15_DinerR', (2.15, -0.22, 0), height=1.7, body_mat=coats[1], head_mat=skin, accent_mat=mat('s15_cap_r', '#2a3440', rough=0.7), pose='sit', rot_z=-math.pi / 2, arm_raise=0.55, cap=True)
+    dinerL = A.stylized_person('S15_DinerL', (-2.15, -0.15, 0), height=1.66, body_mat=coats[0], head_mat=skin, accent_mat=mat('s15_cap_l', '#3a2a2a', rough=0.7), pose='sit', rot_z=math.pi / 2, arm_raise=0.55, cap=True)
+    dinerR = A.stylized_person('S15_DinerR', (2.15, -0.22, 0), height=1.7, body_mat=coats[1], head_mat=skin, accent_mat=mat('s15_cap_r', '#2a3440', rough=0.7), pose='sit', rot_z=-math.pi / 2, arm_raise=0.55, cap=True)
     A.stylized_person('S15_DinerBL', (-0.75, 2.25, 0), height=1.64, body_mat=coats[2], head_mat=skin, accent_mat=coats[0], pose='sit', rot_z=0.0, arm_raise=0.35, cap=False)
     A.stylized_person('S15_DinerBR', (1.15, 2.15, 0), height=1.72, body_mat=coats[3], head_mat=skin, accent_mat=coats[1], pose='sit', rot_z=-0.2, arm_raise=0.35, cap=False)
     for nm, (sx, sy) in (('L', (-2.15, -0.15)), ('R', (2.15, -0.22)), ('BL', (-0.75, 2.25)), ('BR', (1.15, 2.15))):
         cyl(f'S15_Stool{nm}', (sx, sy, 0.26), 0.25, 0.52, wood_d, vertices=18, bevel=0.03)
-    # ---------- toast arms + beer mugs clinking at ~2.6s
+    # diners lean into the toast in sync with the arms (anticipation -> lean-in -> recoil -> settle)
+    for dn, sx0, sy0, dirn in ((dinerL, -2.15, -0.15, 1), (dinerR, 2.15, -0.22, -1)):
+        for lf, k in [(-HANDLE, 0.0), (0, 0.0), (10, 0.0), (20, -0.30), (40, 0.45), (62, 1.0), (72, 0.74), (86, 0.62), (108, 0.12), (119, 0.0), (shot['n'] + HANDLE - 1, 0.0)]:
+            dn.location = (sx0 + dirn * 0.065 * k, sy0 - 0.035 * k, 0.0)
+            dn.rotation_euler = (0, 0, (math.pi / 2 if dirn > 0 else -math.pi / 2) + dirn * 0.075 * k)
+            dn.keyframe_insert('location', frame=sf(lf)); dn.keyframe_insert('rotation_euler', frame=sf(lf))
+        set_interp(dn, 'BEZIER', 'AUTO_CLAMPED')
+    # ---------- toast arms + beer mugs (clink contact at local frame 62 == 66.58 s, matching the glass SFX)
+    glass = mat('s15_glass', '#dfeef2', rough=0.04, coat=0.8, alpha=0.38)
+    beer_m = mat('s15_beer', '#d99a24', rough=0.08, coat=0.5, sss=0.3, emission='#8a5a10', emit_strength=0.3)
+    foam_m = mat('s15_foam', '#f4ecd8', rough=0.6, sss=0.2)
     def make_toast(name, side, sleeve_mat, init_pos):
         root = empty(name, init_pos)
-        # arm extending outward off-frame
-        tube(name + "_arm", [(0, 0, 0), (side * 0.55, 0.2, -0.14), (side * 1.35, 0.5, -0.6)], 0.052, sleeve_mat, radii=[1.0, 1.05, 1.15], bevel_res=3, parent=root)
-        cyl(name + "_cuff", (side * 0.02, 0, 0), 0.062, 0.08, sleeve_mat, vertices=16, rot=(0, math.pi / 2, 0), parent=root, bevel=0.02)
-        sphere(name + "_hand", (0, 0, 0), 0.06, skin, scale=(1.0, 1.05, 1.0), parent=root, segments=16, rings=10)
-        # glass mug
-        glass = mat('s15_glass', '#dfeef2', rough=0.04, coat=0.8, alpha=0.38)
-        mug = empty(name + "_mug", (0, -0.02, 0.14), parent=root); mug.rotation_euler = (0, side * -0.25, 0)
-        cyl(name + "_mugGlass", (0, 0, 0), 0.085, 0.19, glass, vertices=20, parent=mug, bevel=0.01)
-        cyl(name + "_beer", (0, 0, -0.012), 0.075, 0.15, mat('s15_beer', '#d99a24', rough=0.08, coat=0.5, sss=0.3, emission='#8a5a10', emit_strength=0.3), vertices=20, parent=mug)
+        # forearm rising from the lower corner of the frame (down/back toward camera, leaves frame at the bottom)
+        tube(name + "_arm", [(0, 0.02, -0.01), (side * 0.20, -0.52, -0.26), (side * 0.46, -1.18, -0.68), (side * 0.80, -2.05, -1.28)], 0.040, sleeve_mat, radii=[0.84, 1.0, 1.14, 1.28], bevel_res=3, parent=root)
+        torus(name + "_cuff", (side * 0.035, -0.055, -0.035), 0.058, 0.016, sleeve_mat, rot=(0.55, side * 0.18, 0), parent=root, major_segments=20, minor_segments=8)
+        sphere(name + "_hand", (0, 0, 0), 0.058, skin, scale=(1.05, 1.0, 1.08), parent=root, segments=18, rings=12)
         for k in range(4):
-            sphere(f'{name}_foam_{k}', (math.cos(k * 1.7) * 0.03, math.sin(k * 1.7) * 0.03, 0.085 + (k % 2) * 0.012), 0.045, mat('s15_foam', '#f4ecd8', rough=0.6, sss=0.2), scale=(1.2, 1.0, 0.7), parent=mug, segments=12, rings=8)
-        torus(name + "_mugHandle", (side * 0.1, 0, 0.0), 0.065, 0.018, glass, rot=(math.pi / 2, 0, 0), parent=mug, major_segments=20, minor_segments=6)
-        return root
-    tL = make_toast('S15_ToastL', -1, mat('s15_sleeve_l', '#2e3f52', rough=0.8, noise_bump=0.06, noise_scale=24.0), (-2.15, -0.42, 1.46))
-    tR = make_toast('S15_ToastR', 1, mat('s15_sleeve_r', '#5a2f2a', rough=0.8, noise_bump=0.06, noise_scale=24.0), (2.15, -0.46, 1.46))
-    def toast_keys(root, side, start_pos, close_pos):
-        keys = [(-HANDLE, start_pos, 0.0), (0, start_pos, 0.0), (10, start_pos, 0.0), (40, (start_pos[0] * 0.7 + close_pos[0] * 0.3, start_pos[1] * 0.7 + close_pos[1] * 0.3, start_pos[2] + 0.06), 0.0), (58, close_pos, side * -0.12), (63, (close_pos[0] + side * -0.03, close_pos[1], close_pos[2] + 0.03), side * -0.28), (70, (close_pos[0] + side * 0.22, close_pos[1], close_pos[2] + 0.02), side * -0.15), (88, (close_pos[0] + side * 0.55, close_pos[1] + 0.04, close_pos[2] - 0.02), side * -0.05), (shot['n'] - 1 + HANDLE, (close_pos[0] + side * 0.72, close_pos[1] + 0.06, close_pos[2] - 0.04), 0.0)]
-        for lf, pos, ry in keys:
+            sphere(f'{name}_finger_{k}', (side * (0.010 + k * 0.004), -0.050 + k * 0.012, 0.042 + k * 0.008), 0.017, skin, scale=(1.0, 1.35, 1.0), rot=(0.5, 0, side * 0.2), parent=root, segments=10, rings=8)
+        sphere(name + "_thumb", (-side * 0.045, -0.015, 0.03), 0.018, skin, scale=(1.0, 1.3, 1.0), rot=(0.3, 0, side * -0.5), parent=root, segments=10, rings=8)
+        # glass mug with handle, beer and a sloshing foam group
+        mug = empty(name + "_mug", (0, -0.03, 0.125), parent=root)
+        mug.rotation_euler = (0, side * -0.16, 0)
+        cyl(name + "_mugGlass", (0, 0, 0), 0.086, 0.195, glass, vertices=22, parent=mug, bevel=0.012)
+        cyl(name + "_beer", (0, 0, -0.014), 0.076, 0.15, beer_m, vertices=22, parent=mug)
+        torus(name + "_mugRim", (0, 0, 0.098), 0.086, 0.008, glass, parent=mug, major_segments=22, minor_segments=6)
+        torus(name + "_mugHandle", (side * 0.098, 0, -0.01), 0.062, 0.017, glass, rot=(math.pi / 2, 0, 0), parent=mug, major_segments=20, minor_segments=6)
+        foam = empty(name + "_foamRoot", (0, 0, 0.086), parent=mug)
+        for k in range(5):
+            a = TAU * k / 5
+            sphere(f'{name}_foam_{k}', (math.cos(a) * 0.034, math.sin(a) * 0.034, (k % 2) * 0.014), 0.042, foam_m, scale=(1.2, 1.0, 0.72), parent=foam, segments=14, rings=8)
+        sphere(name + "_foamTop", (0, 0, 0.022), 0.045, foam_m, scale=(1.15, 1.0, 0.55), parent=foam, segments=14, rings=8)
+        return root, mug, foam
+    rest_L = (-2.12, -0.40, 1.44); rest_R = (2.12, -0.42, 1.44)
+    hit_L = (-0.085, -1.62, 1.40); hit_R = (0.085, -1.62, 1.40)
+    tL, mugL, foamL = make_toast('S15_ToastL', -1, mat('s15_sleeve_l', '#243448', rough=0.82, noise_bump=0.06, noise_scale=24.0), rest_L)
+    tR, mugR, foamR = make_toast('S15_ToastR', 1, mat('s15_sleeve_r', '#472622', rough=0.82, noise_bump=0.06, noise_scale=24.0), rest_R)
+    def toast_anim(root, mug, foam, side, rest, hit, lag=0.0):
+        # (local_frame, hand position, root lean ry, extra mug tilt ry, mug pitch rx, foam slosh scale)
+        keys = [
+            (-HANDLE, rest, 0.0, 0.0, 0.0, 1.0),
+            (0, rest, 0.0, 0.0, 0.0, 1.0),
+            (10, rest, 0.0, 0.0, 0.0, 1.0),
+            (20, (rest[0] + side * 0.07, rest[1] + 0.06, rest[2] + 0.12), side * 0.10, side * -0.10, -0.06, 0.96),
+            (40, ((rest[0] + hit[0]) / 2 + side * 0.06, (rest[1] + hit[1]) / 2 - 0.02, (rest[2] + hit[2]) / 2 + 0.10), side * 0.02, side * -0.02, 0.02, 1.0),
+            (58, (hit[0] + side * 0.035, hit[1], hit[2] + 0.015), side * -0.08, side * -0.10, 0.0, 1.02),
+            (62, hit, side * -0.17, side * -0.10, 0.03, 1.0),
+            (66, (hit[0] + side * 0.02, hit[1], hit[2] + 0.005), side * -0.22, side * -0.16, -0.03, 1.14),
+            (72, (hit[0] + side * 0.11, hit[1] + 0.01, hit[2] + 0.05), side * -0.10, side * -0.05, 0.03, 0.94),
+            (80, (hit[0] + side * 0.09, hit[1] + 0.01, hit[2] + 0.035), side * -0.08, side * -0.06, 0.0, 1.03),
+            (90, (hit[0] + side * 0.14, hit[1] + 0.03, hit[2] + 0.02), side * -0.06, side * -0.04, 0.0, 1.0),
+            (104, (rest[0] - side * 0.02, rest[1] + 0.02, rest[2] + 0.02), side * 0.02, 0.0, 0.0, 1.0),
+            (119, rest, 0.0, 0.0, 0.0, 1.0),
+            (shot['n'] + HANDLE - 1, rest, 0.0, 0.0, 0.0, 1.0),
+        ]
+        for lf, pos, ry, mry, mrx, fsc in keys:
+            lf2 = lf + lag
             root.location = pos; root.rotation_euler = (0, ry, 0)
-            root.keyframe_insert('location', frame=sf(lf)); root.keyframe_insert('rotation_euler', frame=sf(lf))
-        set_interp(root, 'BEZIER', 'AUTO_CLAMPED')
-    toast_keys(tL, -1, (-2.15, -0.42, 1.46), (-0.11, -0.1, 1.76))
-    toast_keys(tR, 1, (2.15, -0.46, 1.46), (0.11, -0.1, 1.76))
-    # clink sparkle burst
+            root.keyframe_insert('location', frame=sf(lf2)); root.keyframe_insert('rotation_euler', frame=sf(lf2))
+            mug.rotation_euler = (mrx, side * -0.16 + mry, 0)
+            mug.keyframe_insert('rotation_euler', frame=sf(lf2))
+            foam.scale = (fsc, fsc, 0.9 + 0.5 * (fsc - 1.0) + 0.1)
+            foam.keyframe_insert('scale', frame=sf(lf2))
+        set_interp(root, 'BEZIER', 'AUTO_CLAMPED'); set_interp(mug, 'BEZIER', 'AUTO_CLAMPED'); set_interp(foam, 'BEZIER', 'AUTO_CLAMPED')
+    toast_anim(tL, mugL, foamL, -1, rest_L, hit_L, lag=0.0)
+    toast_anim(tR, mugR, foamR, 1, rest_R, hit_R, lag=-1.0)   # right arm leads by one frame
+    # clink sparkle burst + brief warm flash at contact
     spark_m = emission_mat('s15_spark', '#ffe2a0', 12.0)
-    clink = empty('S15_ClinkBurst', (0, -0.1, 1.93))
-    for i in range(10):
-        a = TAU * i / 10
-        sphere(f'S15_clink_{i}', (math.cos(a) * 0.16, -0.05, math.sin(a) * 0.16), 0.022, spark_m, parent=clink, segments=6, rings=4)
-    for lf, sc in [(0, 0.001), (60, 0.001), (63, 1.0), (70, 0.6), (78, 0.001), (shot['n'] - 1 + HANDLE, 0.001)]:
+    clink = empty('S15_ClinkBurst', (0, -1.63, 1.58))
+    for i in range(12):
+        a = TAU * i / 12
+        sphere(f'S15_clink_{i}', (math.cos(a) * 0.16, -0.04, math.sin(a) * 0.16), 0.022, spark_m, parent=clink, segments=6, rings=4)
+    for i in range(6):
+        a = TAU * i / 6 + 0.5
+        sphere(f'S15_clink2_{i}', (math.cos(a) * 0.075, -0.02, math.sin(a) * 0.075), 0.014, spark_m, parent=clink, segments=6, rings=4)
+    for lf, sc in [(0, 0.001), (60, 0.001), (62, 1.2), (65, 1.0), (72, 0.5), (78, 0.001), (shot['n'] + HANDLE - 1, 0.001)]:
         clink.scale = (sc, sc, sc); clink.keyframe_insert('scale', frame=sf(lf))
+    set_interp(clink, 'BEZIER', 'AUTO_CLAMPED')
+    flash = point_light('S15_ClinkFlash', (0, -1.72, 1.64), 0.0, '#ffe2b0', radius=0.18, shadow=False)
+    for lf, en in [(0, 0.0), (60, 0.0), (62, 55.0), (66, 26.0), (74, 0.0), (shot['n'] + HANDLE - 1, 0.0)]:
+        flash.data.energy = en; flash.data.keyframe_insert('energy', frame=sf(lf))
+    set_interp(flash.data, 'BEZIER', 'AUTO_CLAMPED')
     # ---------- night market background
     # string lights
     bulb_m = emission_mat('s15_bulb', '#ffd28a', 9.0)
@@ -1334,9 +1384,9 @@ def build_S16(shot, preview=False):
     rock_near = mat('snow_rock_near', '#2f4a60', rough=0.88, noise_bump=0.3, noise_scale=0.5)
     snow = mat('snow_cap', '#f3f1ee', rough=0.55, sss=0.08, emission='#d8e2f0', emit_strength=0.12, noise_bump=0.1, noise_scale=0.5)
     snow_warm = mat('snow_cap_warm', '#f6ece2', rough=0.55, sss=0.08, emission='#e8c8b8', emit_strength=0.12, noise_bump=0.1, noise_scale=0.5)
-    smat_cool = C.snow_mountain_mat('s16_snowmat_cool', rock='#3b566e', snow='#f2f0ee', snowline=0.60, noise_scale=2.8, noise_amt=0.28, emission=0.08)
-    smat_warm = C.snow_mountain_mat('s16_snowmat_warm', rock='#4a627c', snow='#f7ebe2', snowline=0.57, noise_scale=2.4, noise_amt=0.30, emission=0.1)
-    smat_far = C.snow_mountain_mat('s16_snowmat_far', rock='#4c6780', snow='#f3e6e0', snowline=0.62, noise_scale=2.2, noise_amt=0.26, emission=0.1)
+    smat_cool = C.snow_mountain_mat('s16_snowmat_cool', rock='#3b566e', snow='#f2f0ee', snowline=0.53, noise_scale=2.8, noise_amt=0.26, emission=0.08, strata_freq=5.2, strata_warp=3.6)
+    smat_warm = C.snow_mountain_mat('s16_snowmat_warm', rock='#4a627c', snow='#f7ebe2', snowline=0.51, noise_scale=2.4, noise_amt=0.28, emission=0.1, strata_freq=4.8, strata_warp=3.8)
+    smat_far = C.snow_mountain_mat('s16_snowmat_far', rock='#4c6780', snow='#f3e6e0', snowline=0.57, noise_scale=2.2, noise_amt=0.24, emission=0.1, strata_freq=4.4, strata_warp=3.4)
     peaks = [
         (-14, 38, 24, 46, rock, snow, (1.3, 0.85, 1.0), 161, 0.40, 0.50),
         (-48, 60, 27, 42, rock2, snow_warm, (1.3, 0.85, 1.0), 162, 0.44, 0.48),

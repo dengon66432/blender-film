@@ -27,6 +27,7 @@ tot_elapsed = sum(v["elapsed"] or 0 for v in shot_logs.values())
 drv = (ROOT / "renders" / "logs" / "driver.log").read_text(encoding="utf-8", errors="ignore") if (ROOT / "renders" / "logs" / "driver.log").exists() else ""
 mwall = re.search(r"ALL_DONE .*?total=([0-9.]+)s", drv)
 wall_s = float(mwall.group(1)) if mwall else None
+nwall = len(re.findall(r"\('[^']+', \d+\)", drv)) if mwall else 0
 poster_log = (ROOT / "renders" / "logs" / "poster.log").read_text(encoding="utf-8", errors="ignore") if (ROOT / "renders" / "logs" / "poster.log").exists() else ""
 mpost = re.search(r"POSTER engine=(\w+) samples=\s*(\d+)", poster_log)
 mpdone = re.search(r"POSTER_DONE ([0-9.]+)", poster_log)
@@ -58,7 +59,13 @@ for s in T.SHOTS:
     L.append(f"| {s['id']} | {T.tc(s['start'])}–{T.tc(s['end'])} | {s['start']}–{s['end']-1} | {s['dur']:.1f}s（{s['n']}f） | {s['n']+12} 帧（`f_0001`–`f_{s['n']+12:04d}`） | {v['have']}/{v['need']} | {el} |")
 L.append(f"\n- 核心总帧数：**{sum(s['n'] for s in T.SHOTS)} 帧 = 75.000 秒 @ 24 fps**（核对通过，误差 0 帧）。")
 L.append(f"- 含 handle 总渲染帧：**{sum(s['n']+12 for s in T.SHOTS)} 帧**（每镜首 6 帧 + 尾 6 帧 = 12 帧 handle）。")
-wall_txt = f"，driver 调度墙钟 **{wall_s/60:.1f} 分钟**（{wall_s:.0f} s）" if wall_s else ""
+if wall_s:
+    if nwall and nwall < 16:
+        wall_txt = f"；最近一次批量重渲 {nwall} 镜的 driver 墙钟 **{wall_s/60:.1f} 分钟**（{wall_s:.0f} s）"
+    else:
+        wall_txt = f"，driver 调度墙钟 **{wall_s/60:.1f} 分钟**（{wall_s:.0f} s）"
+else:
+    wall_txt = ""
 L.append(f"- 各镜渲染进程耗时累计 **{tot_elapsed/60:.1f} 分钟**（3 进程并行{wall_txt}）。")
 if any((v.get("skipped") or 0) > 0 for v in shot_logs.values()):
     L.append("- 注：带“跳过 N 帧”的镜头为续渲批次（跳过此前已渲染并通过校验的帧）。")

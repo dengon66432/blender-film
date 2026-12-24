@@ -75,8 +75,8 @@ def build_S01(shot, preview=False):
     point_light('TowerPodLight', (4, 18, 55), 900, '#ffcf8a', radius=5)
     point_light('TowerBaseLight', (4, 16, 8), 400, '#ffb870', radius=4)
     # mountains
-    mrock = mat('mountain_dawn', '#4f7488', rough=0.9, emission='#2a4658', emit_strength=0.12)
-    mrock2 = mat('mountain_dawn2', '#61879a', rough=0.9, emission='#315066', emit_strength=0.12)
+    mrock = C.strata_rock_mat('mountain_dawn', ['#2c4658', '#3e5c72', '#4f7488', '#5e8096', '#3a566c'], freq=3.0, warp=4.0, rough=0.9, bump=0.3, noise_scale=2.0, emission=0.10, strata_mix=0.65, base_col='#4a6e84')
+    mrock2 = C.strata_rock_mat('mountain_dawn2', ['#3a566a', '#4c6c82', '#61879a', '#7498aa', '#456277'], freq=2.7, warp=3.8, rough=0.9, bump=0.3, noise_scale=1.8, emission=0.10, strata_mix=0.6, base_col='#5b8096')
     msnow = mat('mountain_dawn_snow', '#e6d6cf', rough=0.8, emission='#d8b6a8', emit_strength=0.22)
     for i, (mx, my, mr, mh, sc) in enumerate([(-95, 205, 68, 62, (1.5, 0.6, 1.0)), (-35, 218, 62, 78, (1.4, 0.6, 1.0)), (30, 215, 64, 66, (1.5, 0.6, 1.0)), (95, 208, 62, 70, (1.5, 0.6, 1.0))]):
         C.mountain_peak(f"S01_mtn_{i}", (mx, my, -2), mr, mh, mrock if i % 2 == 0 else mrock2, mat_snow=msnow, seed=30 + i, scale=sc, jag=0.18, levels=8, segments=24, snowline=0.72)
@@ -428,12 +428,12 @@ def build_S04(shot, preview=False):
         sphere(f'S04_collar_orn_{k}', (cx, cy, cz), 0.052, teal_m if k % 2 else gold_cloth, scale=(1.25, 0.55, 0.8), rot=(0, 0, a), parent=perf, segments=14, rings=10)
         sphere(f'S04_collar_bead_{k}', (cx * 1.1, cy * 1.05, cz - 0.09), 0.03, red_m, parent=perf, segments=10, rings=8)
     # yunjian (cloud collar) petals over the shoulders
-    for k in range(8):
-        a = TAU * k / 8 + math.pi / 8
-        px, py = math.cos(a) * 0.5, 0.02 + math.sin(a) * 0.42
-        sphere(f'S04_yunjian_{k}', (px, py, 1.6), 0.22, (teal_m if k % 2 else red_m), scale=(1.0, 0.56, 0.14), rot=(0.28 * math.sin(a), -0.28 * math.cos(a), a), parent=perf, segments=20, rings=12)
-        sphere(f'S04_yunjian_trim_{k}', (math.cos(a) * 0.5, 0.02 + math.sin(a) * 0.42, 1.66), 0.15, gold_cloth, scale=(1.0, 0.5, 0.1), rot=(0.28 * math.sin(a), -0.28 * math.cos(a), a), parent=perf, segments=18, rings=10)
-        sphere(f'S04_yunjian_bead_{k}', (math.cos(a) * 0.72, 0.02 + math.sin(a) * 0.58, 1.5), 0.036, gold_cloth, parent=perf, segments=12, rings=8)
+    for k in range(10):
+        a = TAU * k / 10 + math.pi / 10
+        px, py = math.cos(a) * 0.46, 0.02 + math.sin(a) * 0.40
+        sphere(f'S04_yunjian_{k}', (px, py, 1.57), 0.2, (teal_m if k % 2 else red_m), scale=(0.95, 0.46, 0.11), rot=(0.30 * math.sin(a), -0.30 * math.cos(a), a), parent=perf, segments=20, rings=12)
+        sphere(f'S04_yunjian_trim_{k}', (math.cos(a) * 0.46, 0.02 + math.sin(a) * 0.40, 1.62), 0.135, gold_cloth, scale=(0.95, 0.42, 0.08), rot=(0.30 * math.sin(a), -0.30 * math.cos(a), a), parent=perf, segments=18, rings=10)
+        sphere(f'S04_yunjian_bead_{k}', (math.cos(a) * 0.66, 0.02 + math.sin(a) * 0.56, 1.48), 0.032, gold_cloth, parent=perf, segments=12, rings=8)
     # draped sleeves with hanging cuffs
     for s in (-1, 1):
         tube(f'S04_sleeve_{s}', [(s * 0.42, 0.0, 1.42), (s * 0.72, -0.04, 1.26), (s * 0.86, -0.12, 1.02), (s * 0.9, -0.2, 0.8)], 0.15, robe, bevel_res=3, radii=[1.2, 1.15, 1.05, 0.85], parent=perf)
@@ -454,51 +454,121 @@ def build_S04(shot, preview=False):
         ('green', 64, 77, '#1c6a4b', '#ffd36a', '#f2efe6', '#c9201e', '#0d1f18'),
         ('red', 78, 95, '#c2201e', '#ffd15c', '#f5ead4', '#6e1010', '#5a0f10'),
     ]
-    def mask_pt(x, z):
-        val = max(0.06, 1 - (x / 0.304) ** 2 - (z / 0.368) ** 2)
-        return -0.176 * math.sqrt(val) - 0.018
+    Rx, Rz, Ry = 0.300, 0.382, 0.172
+    def _g(x, z, cx, cz, sx, sz):
+        return math.exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2))
+    def mask_sculpt(x, z):
+        d = 0.0
+        for s in (-1, 1):
+            d -= 0.024 * _g(x, z, s * 0.13, 0.132, 0.105, 0.034)   # brow ridge
+            d -= 0.016 * _g(x, z, s * 0.19, -0.028, 0.070, 0.050)   # cheekbone
+            d += 0.015 * _g(x, z, s * 0.115, 0.045, 0.070, 0.032)   # eye socket
+            d += 0.008 * _g(x, z, s * 0.20, -0.155, 0.048, 0.055)   # cheek hollow
+            d -= 0.016 * _g(x, z, s * 0.048, -0.060, 0.030, 0.028)  # nostril wing
+        d -= 0.030 * _g(x, z, 0.0, 0.060, 0.034, 0.080)             # nose bridge
+        d -= 0.042 * _g(x, z, 0.0, -0.040, 0.042, 0.038)            # nose tip
+        d -= 0.014 * _g(x, z, 0.0, -0.300, 0.085, 0.042)            # chin
+        d += 0.008 * _g(x, z, 0.0, -0.243, 0.085, 0.016)            # under-lip groove
+        d -= 0.009 * _g(x, z, 0.0, -0.186, 0.110, 0.028)            # mouth mound
+        d += 0.006 * _g(x, z, 0.0, 0.285, 0.10, 0.035)              # forehead flatten
+        return d
+    def mask_pt(x, z, off=0.0):
+        val = max(0.03, 1.0 - (x / Rx) ** 2 - (z / Rz) ** 2)
+        return -Ry * math.sqrt(val) - 0.014 + mask_sculpt(x, z) - off
+    def make_mask_plate(nm, base_m, root):
+        seg, rings = 44, 30
+        verts, faces = [], []
+        for j in range(rings + 1):
+            phi = math.pi * j / rings
+            for i in range(seg):
+                th = TAU * i / seg
+                x = Rx * math.sin(phi) * math.cos(th)
+                y = Ry * math.cos(phi)
+                z = Rz * math.sin(phi) * math.sin(th)
+                if phi > math.pi * 0.5 + 0.02:
+                    fr = min(1.0, max(0.0, (-y) / Ry))
+                    y += mask_sculpt(x, z) * fr
+                    if z < 0:
+                        x *= 1.0 - 0.10 * min(1.0, (-z / Rz) ** 1.2)
+                    else:
+                        y *= 1.0 - 0.05 * min(1.0, z / Rz)
+                verts.append((x, y, z))
+        for j in range(rings):
+            for i in range(seg):
+                ni = (i + 1) % seg
+                a = j * seg + i; b = j * seg + ni; c = (j + 1) * seg + ni; d = (j + 1) * seg + i
+                faces.append((a, b, c, d))
+        return mesh_obj(f'S04_mask_{nm}_plate', verts, faces, base_m, smooth_shade=True, parent=root)
+    def opera_lacquer_mat(nm, base_hex, rough=0.21, coat=0.62, coat_rough=0.045):
+        m = mat(nm, base_hex, rough=rough, coat=coat, coat_rough=coat_rough, unique=True)
+        nt = m.node_tree; bsdf = nt.nodes.get('Principled BSDF')
+        lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.35
+        ramp = nt.nodes.new('ShaderNodeValToRGB')
+        ramp.color_ramp.elements[0].position = 0.15; ramp.color_ramp.elements[0].color = L.col(L.mixc(base_hex, '#ffffff', 0.10))
+        ramp.color_ramp.elements[1].position = 0.85; ramp.color_ramp.elements[1].color = L.col(L.mixc(base_hex, '#000000', 0.42))
+        nt.links.new(lw.outputs['Facing'], ramp.inputs['Fac'])
+        nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
+        n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 42.0; n.inputs['Detail'].default_value = 2.0
+        b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.05; b.inputs['Distance'].default_value = 0.04
+        nt.links.new(n.outputs['Fac'], b.inputs['Height']); nt.links.new(b.outputs['Normal'], bsdf.inputs['Normal'])
+        return m
     masks = []
     for (nm, a, b, base_c, acc1, acc2, lip_c, dark_c) in mask_defs:
         root = empty(f'S04_mask_{nm}', (0, -0.22, 0.2), parent=head)
-        base_m = mat(f'mask_{nm}_base', base_c, rough=0.26, coat=0.55, coat_rough=0.06, noise_bump=0.04, noise_scale=18.0)
-        acc1_m = mat(f'mask_{nm}_acc1', acc1, rough=0.24, metal=0.55 if nm in ('blue', 'black', 'green', 'red') else 0.3, coat=0.3)
-        acc2_m = mat(f'mask_{nm}_acc2', acc2, rough=0.32, coat=0.3)
-        lip_m = mat(f'mask_{nm}_lip', lip_c, rough=0.28, coat=0.4)
-        dark_m = mat(f'mask_{nm}_dark', dark_c, rough=0.4)
-        # face plate
-        sphere(f'S04_mask_{nm}_plate', (0, 0, 0), 0.32, base_m, scale=(0.92, 0.52, 1.18), parent=root, segments=40, rings=24)
-        # brow ridge / nose bridge sculpt hint
-        sphere(f'S04_mask_{nm}_nose', (0, mask_pt(0, -0.02) - 0.012, -0.02), 0.05, base_m, scale=(0.7, 0.8, 1.5), parent=root, segments=16, rings=10)
+        base_m = opera_lacquer_mat(f'mask_{nm}_base', base_c)
+        acc1_m = mat(f'mask_{nm}_acc1', acc1, rough=0.20, metal=0.82 if nm in ('blue', 'black', 'green', 'red') else 0.55, coat=0.35, coat_rough=0.08)
+        acc2_m = mat(f'mask_{nm}_acc2', acc2, rough=0.32, coat=0.35)
+        lip_m = mat(f'mask_{nm}_lip', lip_c, rough=0.2, coat=0.55, coat_rough=0.06)
+        dark_m = mat(f'mask_{nm}_dark', dark_c, rough=0.42)
+        iris_m = mat(f'mask_{nm}_iris', L.mixc(acc1, '#3a2008', 0.35), rough=0.18, coat=0.5, metal=0.25)
+        make_mask_plate(nm, base_m, root)
+        # raised gold rim + studs around the mask edge
+        rim_pts = [(Rx * 0.975 * math.cos(TAU * i / 48), -0.020, Rz * 0.975 * math.sin(TAU * i / 48)) for i in range(49)]
+        tube(f'S04_mask_{nm}_rim', rim_pts, 0.013, acc1_m, bevel_res=2, parent=root)
+        for k in range(9):
+            t = math.pi * (1.10 + 0.80 * k / 8)
+            sphere(f'S04_mask_{nm}_stud_{k}', (Rx * 0.925 * math.cos(t), -0.030, Rz * 0.925 * math.sin(t)), 0.013, acc1_m, parent=root, segments=10, rings=8)
         def mcurve(suffix, pts, rad, material, radii=None):
-            p3 = [(x, mask_pt(x, z) - 0.012, z) for x, z in pts]
+            p3 = [(x, mask_pt(x, z, 0.010), z) for x, z in pts]
             return tube(f'S04_mask_{nm}_{suffix}', p3, rad, material, bevel_res=3, radii=radii, parent=root)
-        # eye sockets, eyes, pupils
+        # eyes: recessed socket, almond white, iris, pupil, glint, lids and gold eyeliner
         for s in (-1, 1):
-            ex, ez = s * 0.115, 0.045
-            sphere(f'S04_mask_{nm}_socket_{s}', (ex, mask_pt(ex, ez) - 0.008, ez), 1.0, dark_m, scale=(0.105, 0.024, 0.060), rot=(0, s * 0.38, 0), parent=root, segments=20, rings=12)
-            sphere(f'S04_mask_{nm}_eyewhite_{s}', (ex, mask_pt(ex, ez) - 0.026, ez), 1.0, acc2_m, scale=(0.060, 0.016, 0.020), rot=(0, s * 0.38, 0), parent=root, segments=18, rings=10)
-            sphere(f'S04_mask_{nm}_pupil_{s}', (ex - s * 0.008, mask_pt(ex, ez) - 0.038, ez + 0.001), 0.0135, black, scale=(1.0, 0.6, 1.0), parent=root, segments=12, rings=8)
-            mcurve(f'lid_{s}', [(s * 0.035, 0.075), (s * 0.11, 0.108), (s * 0.20, 0.072)], 0.014, dark_m, radii=[0.5, 1.0, 0.5])
-            # bold painted brows
-            mcurve(f'brow_{s}', [(s * 0.035, 0.135), (s * 0.085, 0.19), (s * 0.16, 0.215), (s * 0.235, 0.175)], 0.020, acc1_m, radii=[0.45, 1.0, 1.0, 0.4])
-            # cheek swirls
-            mcurve(f'cheek1_{s}', [(s * 0.155, 0.01), (s * 0.225, -0.025), (s * 0.245, -0.09), (s * 0.20, -0.125), (s * 0.165, -0.085)], 0.018, acc1_m, radii=[0.5, 1.0, 1.0, 0.8, 0.4])
-            mcurve(f'cheek2_{s}', [(s * 0.185, -0.055), (s * 0.215, -0.075), (s * 0.225, -0.11)], 0.015, acc2_m, radii=[0.8, 0.9, 0.4])
-            # side flame
-            mcurve(f'side_{s}', [(s * 0.26, 0.12), (s * 0.285, 0.06), (s * 0.275, -0.01), (s * 0.25, -0.07)], 0.016, acc2_m, radii=[0.4, 0.9, 0.9, 0.4])
-        # forehead motif (flame / peony)
-        mcurve('fore1', [(-0.07, 0.235), (-0.095, 0.295), (-0.05, 0.345), (0.0, 0.275), (0.05, 0.345), (0.095, 0.295), (0.07, 0.235)], 0.022, acc1_m, radii=[0.45, 0.9, 1.0, 0.85, 1.0, 0.9, 0.45])
-        mcurve('fore2', [(-0.03, 0.255), (0.0, 0.315), (0.03, 0.255)], 0.016, acc2_m, radii=[0.5, 1.0, 0.5])
-        sphere(f'S04_mask_{nm}_foredot', (0, mask_pt(0, 0.24) - 0.02, 0.24), 0.026, acc1_m, scale=(1.0, 0.6, 1.0), parent=root, segments=12, rings=8)
-        # nose accent + cheek dots
-        mcurve('nosebridge', [(0, 0.085), (0, 0.02), (0, -0.035)], 0.014, acc2_m, radii=[0.5, 0.8, 1.0])
+            ex, ez = s * 0.118, 0.048
+            ey = mask_pt(ex, ez, 0.004)
+            sphere(f'S04_mask_{nm}_socket_{s}', (ex, ey, ez), 1.0, dark_m, scale=(0.098, 0.022, 0.050), rot=(0, s * 0.40, 0), parent=root, segments=22, rings=12)
+            sphere(f'S04_mask_{nm}_eyewhite_{s}', (ex - s * 0.004, ey - 0.016, ez + 0.001), 1.0, acc2_m, scale=(0.066, 0.014, 0.023), rot=(0, s * 0.40, 0), parent=root, segments=20, rings=12)
+            sphere(f'S04_mask_{nm}_iris_{s}', (ex - s * 0.010, ey - 0.028, ez + 0.001), 0.019, iris_m, scale=(1.0, 0.55, 1.0), parent=root, segments=14, rings=10)
+            sphere(f'S04_mask_{nm}_pupil_{s}', (ex - s * 0.010, ey - 0.037, ez + 0.001), 0.0105, black, scale=(1.0, 0.55, 1.0), parent=root, segments=12, rings=8)
+            sphere(f'S04_mask_{nm}_glint_{s}', (ex - s * 0.019, ey - 0.043, ez + 0.012), 0.0045, white_m, parent=root, segments=8, rings=6)
+            mcurve(f'upperlid_{s}', [(s * 0.035, 0.090), (s * 0.075, 0.110), (s * 0.125, 0.114), (s * 0.175, 0.094), (s * 0.205, 0.068)], 0.011, dark_m, radii=[0.4, 0.9, 1.0, 0.85, 0.35])
+            mcurve(f'lowerlid_{s}', [(s * 0.055, 0.022), (s * 0.115, 0.008), (s * 0.175, 0.022)], 0.008, acc2_m, radii=[0.4, 0.9, 0.4])
+            mcurve(f'eyeliner_{s}', [(s * 0.030, 0.094), (s * 0.075, 0.118), (s * 0.130, 0.123), (s * 0.185, 0.102), (s * 0.226, 0.076)], 0.007, acc1_m, radii=[0.35, 0.85, 1.0, 0.8, 0.3])
+            # bold opera brow sweeping upward + fine accent line
+            mcurve(f'brow_{s}', [(s * 0.026, 0.146), (s * 0.072, 0.188), (s * 0.142, 0.222), (s * 0.222, 0.238), (s * 0.282, 0.204)], 0.020, acc1_m, radii=[0.5, 1.05, 1.0, 0.78, 0.28])
+            mcurve(f'browline_{s}', [(s * 0.050, 0.170), (s * 0.110, 0.206), (s * 0.190, 0.234), (s * 0.262, 0.226)], 0.007, acc2_m, radii=[0.4, 0.9, 0.9, 0.35])
+            # cheek cloud swirls + gold dots
+            mcurve(f'cheek1_{s}', [(s * 0.155, 0.005), (s * 0.225, -0.030), (s * 0.248, -0.095), (s * 0.205, -0.132), (s * 0.165, -0.092)], 0.017, acc1_m, radii=[0.5, 1.0, 1.0, 0.8, 0.4])
+            mcurve(f'cheek2_{s}', [(s * 0.180, -0.055), (s * 0.212, -0.078), (s * 0.222, -0.112)], 0.012, acc2_m, radii=[0.8, 0.9, 0.4])
+            mcurve(f'side_{s}', [(s * 0.258, 0.125), (s * 0.284, 0.062), (s * 0.276, -0.010), (s * 0.250, -0.070)], 0.014, acc2_m, radii=[0.4, 0.9, 0.9, 0.4])
+            sphere(f'S04_mask_{nm}_dot_{s}', (s * 0.105, mask_pt(s * 0.105, -0.108, 0.016), -0.108), 0.018, acc1_m, scale=(1.0, 0.5, 1.0), parent=root, segments=12, rings=8)
+        # forehead flame motif + huadian jewel
+        mcurve('fore1', [(-0.072, 0.238), (-0.096, 0.296), (-0.050, 0.345), (0.0, 0.276), (0.050, 0.345), (0.096, 0.296), (0.072, 0.238)], 0.020, acc1_m, radii=[0.45, 0.9, 1.0, 0.85, 1.0, 0.9, 0.45])
+        mcurve('fore2', [(-0.030, 0.256), (0.0, 0.316), (0.030, 0.256)], 0.014, acc2_m, radii=[0.5, 1.0, 0.5])
+        sphere(f'S04_mask_{nm}_jewel', (0, mask_pt(0, 0.305, 0.016), 0.305), 0.030, acc1_m, scale=(0.82, 0.55, 1.25), parent=root, segments=16, rings=10)
+        sphere(f'S04_mask_{nm}_gem', (0, mask_pt(0, 0.305, 0.040), 0.305), 0.016, mat(f'mask_{nm}_gem', lip_c if nm != 'red' else '#e8b64a', rough=0.12, coat=0.6, emission=lip_c if nm != 'red' else '#e8b64a', emit_strength=0.25), scale=(1.0, 0.55, 1.35), parent=root, segments=12, rings=8)
+        # nose bridge accent, nostrils, philtrum
+        mcurve('nosebridge', [(0, 0.090), (0, 0.020), (0, -0.030)], 0.011, acc2_m, radii=[0.5, 0.8, 1.0])
         for s in (-1, 1):
-            sphere(f'S04_mask_{nm}_dot_{s}', (s * 0.10, mask_pt(s * 0.10, -0.105) - 0.02, -0.105), 0.02, acc1_m, scale=(1, 0.5, 1), parent=root, segments=10, rings=6)
-        # mouth
-        mcurve('mouth', [(-0.105, -0.175), (-0.055, -0.198), (0.0, -0.186), (0.055, -0.198), (0.105, -0.175)], 0.022, lip_m, radii=[0.4, 0.95, 0.8, 0.95, 0.4])
-        mcurve('lip', [(-0.07, -0.214), (0.0, -0.230), (0.07, -0.214)], 0.012, acc1_m, radii=[0.4, 0.9, 0.4])
-        # chin mark
-        mcurve('chin', [(-0.05, -0.285), (0.0, -0.30), (0.05, -0.285)], 0.016, acc1_m, radii=[0.4, 0.9, 0.4])
+            sphere(f'S04_mask_{nm}_nostril_{s}', (s * 0.034, mask_pt(s * 0.034, -0.078, 0.012), -0.078), 1.0, dark_m, scale=(0.024, 0.012, 0.013), rot=(0, s * -0.3, 0), parent=root, segments=14, rings=8)
+            mcurve(f'nostrilwing_{s}', [(s * 0.026, -0.058), (s * 0.052, -0.070), (s * 0.060, -0.086)], 0.010, acc2_m, radii=[0.5, 0.9, 0.4])
+        mcurve('philtrum', [(0, -0.096), (0, -0.150)], 0.007, dark_m, radii=[0.6, 0.5])
+        # sculpted lips
+        mcurve('mouthline', [(-0.100, -0.168), (-0.050, -0.190), (0.0, -0.180), (0.050, -0.190), (0.100, -0.168)], 0.009, dark_m, radii=[0.4, 0.9, 0.8, 0.9, 0.4])
+        mcurve('uplip', [(-0.065, -0.192), (-0.030, -0.202), (0.0, -0.196), (0.030, -0.202), (0.065, -0.192)], 0.016, lip_m, radii=[0.35, 0.9, 0.75, 0.9, 0.35])
+        mcurve('lowlip', [(-0.055, -0.214), (0.0, -0.228), (0.055, -0.214)], 0.018, lip_m, radii=[0.35, 1.0, 0.35])
+        mcurve('lipgold', [(-0.060, -0.232), (0.0, -0.246), (0.060, -0.232)], 0.006, acc1_m, radii=[0.35, 0.9, 0.35])
+        # chin cloud curl
+        mcurve('chin', [(-0.050, -0.288), (-0.020, -0.305), (0.0, -0.296), (0.020, -0.305), (0.050, -0.288)], 0.012, acc1_m, radii=[0.4, 0.9, 0.8, 0.9, 0.4])
         # visibility via scale keys
         for lf, sc in [(-HANDLE, 0.001), (max(-HANDLE, a - 1), 0.001), (a, 0.92), (a + 1, 1.04), (a + 3, 1.0), (b, 1.0), (b + 1, 0.001), (shot['n'] + HANDLE - 1, 0.001)]:
             if lf < -HANDLE or lf > shot['n'] + HANDLE - 1:
